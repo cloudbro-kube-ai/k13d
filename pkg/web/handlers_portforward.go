@@ -6,10 +6,13 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cloudbro-kube-ai/k13d/pkg/db"
 )
+
+var portForwardSeq atomic.Uint64
 
 // ==========================================
 // Port Forwarding Handlers
@@ -28,9 +31,38 @@ type PortForwardSession struct {
 	closeOnce  sync.Once
 }
 
+// portForwardSessionSnapshot is an immutable value copy of PortForwardSession
+// used for safe JSON serialization without holding pfMutex.
+type portForwardSessionSnapshot struct {
+	ID         string    `json:"id"`
+	Namespace  string    `json:"namespace"`
+	Pod        string    `json:"pod"`
+	LocalPort  int       `json:"localPort"`
+	RemotePort int       `json:"remotePort"`
+	Active     bool      `json:"active"`
+	StartedAt  time.Time `json:"startedAt"`
+}
+
+func (p *PortForwardSession) snapshot() portForwardSessionSnapshot {
+	return portForwardSessionSnapshot{
+		ID:         p.ID,
+		Namespace:  p.Namespace,
+		Pod:        p.Pod,
+		LocalPort:  p.LocalPort,
+		RemotePort: p.RemotePort,
+		Active:     p.Active,
+		StartedAt:  p.StartedAt,
+	}
+}
+
 func (s *Server) handlePortForwardStart(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeMethodNotAllowed(w)
+		return
+	}
+
+	if s.k8sClient == nil {
+		WriteError(w, NewAPIError(ErrCodeK8sError, "Kubernetes client is not initialized"))
 		return
 	}
 
@@ -46,8 +78,19 @@ func (s *Server) handlePortForwardStart(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Generate session ID
-	sessionID := fmt.Sprintf("pf-%d", time.Now().UnixNano())
+	req.Namespace = strings.TrimSpace(req.Namespace)
+	req.Pod = strings.TrimSpace(req.Pod)
+	if req.Namespace == "" || req.Pod == "" {
+		WriteError(w, NewAPIError(ErrCodeValidation, "Namespace and pod are required"))
+		return
+	}
+	if req.LocalPort < 1 || req.LocalPort > 65535 || req.RemotePort < 1 || req.RemotePort > 65535 {
+		WriteError(w, NewAPIError(ErrCodeValidation, "Local and remote ports must be between 1 and 65535"))
+		return
+	}
+
+	// Generate unique session ID
+	sessionID := fmt.Sprintf("pf-%d-%d", time.Now().UnixNano(), portForwardSeq.Add(1))
 
 	session := &PortForwardSession{
 		ID:         sessionID,
@@ -59,6 +102,17 @@ func (s *Server) handlePortForwardStart(w http.ResponseWriter, r *http.Request) 
 		StartedAt:  time.Now(),
 		stopChan:   make(chan struct{}),
 	}
+
+	// Register session and capture an immutable snapshot before launching the
+	// background goroutine so a fast exit cannot miss the map entry or race
+	// with JSON encoding of session.Active.
+	s.pfMutex.Lock()
+	if s.portForwardSessions == nil {
+		s.portForwardSessions = make(map[string]*PortForwardSession)
+	}
+	s.portForwardSessions[sessionID] = session
+	resp := session.snapshot()
+	s.pfMutex.Unlock()
 
 	// Start port forward in goroutine
 	go func() {
@@ -79,10 +133,6 @@ func (s *Server) handlePortForwardStart(w http.ResponseWriter, r *http.Request) 
 		s.pfMutex.Unlock()
 	}()
 
-	s.pfMutex.Lock()
-	s.portForwardSessions[sessionID] = session
-	s.pfMutex.Unlock()
-
 	// Record audit
 	username := r.Header.Get("X-Username")
 	_ = db.RecordAudit(db.AuditEntry{
@@ -93,7 +143,7 @@ func (s *Server) handlePortForwardStart(w http.ResponseWriter, r *http.Request) 
 	})
 
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(session)
+	_ = json.NewEncoder(w).Encode(resp)
 }
 
 func (s *Server) handlePortForwardList(w http.ResponseWriter, r *http.Request) {
@@ -103,9 +153,9 @@ func (s *Server) handlePortForwardList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.pfMutex.Lock()
-	sessions := make([]*PortForwardSession, 0, len(s.portForwardSessions))
+	sessions := make([]portForwardSessionSnapshot, 0, len(s.portForwardSessions))
 	for _, sess := range s.portForwardSessions {
-		sessions = append(sessions, sess)
+		sessions = append(sessions, sess.snapshot())
 	}
 	s.pfMutex.Unlock()
 
