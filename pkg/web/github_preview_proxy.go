@@ -49,25 +49,24 @@ func (s *Server) handleGitHubAutomationPreviewProxy(w http.ResponseWriter, r *ht
 		return
 	}
 
-	proxy := httputil.NewSingleHostReverseProxy(targetURL) // #nosec G704 -- target is restricted to loopback preview URLs.
-	originalDirector := proxy.Director
-	proxy.Director = func(req *http.Request) {
-		originalDirector(req)
-		req.URL.Scheme = targetURL.Scheme
-		req.URL.Host = targetURL.Host
-		req.URL.Path = joinURLPath(targetURL.Path, upstreamPath)
-		req.URL.RawPath = ""
-		req.Host = targetURL.Host
-		req.Header.Set("X-Forwarded-Prefix", s.githubPreviewPathPrefix()+"/"+slug)
-	}
-	proxy.ModifyResponse = func(resp *http.Response) error {
-		previewBase := s.githubPreviewPathPrefix() + "/" + slug
-		rewritePreviewLocation(resp, previewBase)
-		rewritePreviewCookiePath(resp, previewBase)
-		if err := injectPreviewBaseScript(resp, previewBase); err != nil {
-			return err
-		}
-		return nil
+	previewPrefix := s.githubPreviewPathPrefix() + "/" + slug
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(targetURL)
+			pr.SetXForwarded()
+			pr.Out.URL.Path = joinURLPath(targetURL.Path, upstreamPath)
+			pr.Out.URL.RawPath = ""
+			pr.Out.Host = targetURL.Host
+			pr.Out.Header.Set("X-Forwarded-Prefix", previewPrefix)
+		},
+		ModifyResponse: func(resp *http.Response) error {
+			rewritePreviewLocation(resp, previewPrefix)
+			rewritePreviewCookiePath(resp, previewPrefix)
+			if err := injectPreviewBaseScript(resp, previewPrefix); err != nil {
+				return err
+			}
+			return nil
+		},
 	}
 	proxy.ServeHTTP(w, r) // #nosec G704 -- proxy target is loopback-validated above.
 }
