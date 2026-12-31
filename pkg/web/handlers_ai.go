@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -978,6 +979,42 @@ func (s *Server) handleToolApprove(w http.ResponseWriter, r *http.Request) {
 	default:
 		WriteError(w, NewAPIError(ErrCodeConflict, "Approval already processed"))
 	}
+}
+
+// handleListApprovals handles GET /api/approvals.
+// It returns a snapshot of tool calls currently waiting for user approval
+// (the same pendingApprovals the chat SSE flow registers), so the home
+// screen can show an approval queue outside the chat session. Approvals
+// are session-scoped and disappear on timeout; persistent inbox is v1.3.
+func (s *Server) handleListApprovals(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		WriteErrorSimple(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+
+	s.pendingApprovalMutex.RLock()
+	approvals := make([]*PendingToolApproval, 0, len(s.pendingApprovals))
+	for _, approval := range s.pendingApprovals {
+		// Copy without the Response channel so callers cannot mutate state.
+		approvals = append(approvals, &PendingToolApproval{
+			ID:        approval.ID,
+			ToolName:  approval.ToolName,
+			Command:   approval.Command,
+			Category:  approval.Category,
+			Timestamp: approval.Timestamp,
+		})
+	}
+	s.pendingApprovalMutex.RUnlock()
+
+	sort.Slice(approvals, func(i, j int) bool {
+		return approvals[i].Timestamp.Before(approvals[j].Timestamp)
+	})
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"approvals": approvals,
+		"total":     len(approvals),
+	})
 }
 
 // getLLMCapabilities returns the capabilities of the configured LLM

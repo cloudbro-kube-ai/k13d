@@ -660,7 +660,7 @@
                 <!-- Overview Container -->
                 <div class="custom-view-container" id="overview-container" style="display:none;">
                     <div class="custom-view-toolbar">
-                        <h2 data-i18n="header_cluster_overview">Cluster Overview</h2>
+                        <h2>Today's Cluster</h2>
                         <div style="display:flex;gap:8px;align-items:center;">
                             <span class="overview-context" id="overview-context"
                                 style="color:var(--text-secondary);font-size:12px;"></span>
@@ -699,7 +699,25 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="overview-sections">
+                        <div class="overview-sections home-sections">
+                            <div class="overview-section home-approvals-section">
+                                <h3>Pending Approvals <span class="home-count" id="home-approvals-count"></span></h3>
+                                <div class="home-list" id="home-approvals">
+                                    <p class="home-empty">Loading approvals...</p>
+                                </div>
+                            </div>
+                            <div class="overview-section">
+                                <h3>Anomalies</h3>
+                                <div class="home-list" id="home-anomalies">
+                                    <p class="home-empty">Loading anomalies...</p>
+                                </div>
+                            </div>
+                            <div class="overview-section">
+                                <h3>Recent AI Activity</h3>
+                                <div class="home-list" id="home-ai-activity">
+                                    <p class="home-empty">Loading AI activity...</p>
+                                </div>
+                            </div>
                             <div class="overview-section">
                                 <h3>Quick Actions</h3>
                                 <div class="overview-actions">
@@ -714,12 +732,6 @@
                                         onclick="showMetricsDashboard()">Metrics</button>
                                     <button class="overview-action-btn"
                                         onclick="showApplicationsView()">Applications</button>
-                                </div>
-                            </div>
-                            <div class="overview-section">
-                                <h3>Recent Events</h3>
-                                <div class="overview-events" id="overview-events">
-                                    <p style="color:var(--text-secondary);">Loading events...</p>
                                 </div>
                             </div>
                         </div>

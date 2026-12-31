@@ -50,6 +50,7 @@ func (s *Server) registerAIRoutes(mux *http.ServeMux) {
 	// AI chat and tool approval (feature-gated)
 	mux.HandleFunc("/api/chat/agentic", auth(aiFeature(s.handleAgenticChat)))
 	mux.HandleFunc("/api/tool/approve", auth(aiFeature(s.handleToolApprove)))
+	mux.HandleFunc("/api/approvals", auth(aiFeature(s.handleListApprovals)))
 
 	// AI session management
 	mux.HandleFunc("/api/sessions", auth(s.handleSessions))
