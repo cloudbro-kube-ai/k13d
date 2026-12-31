@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>k13d — The safe Kubernetes operations console for AI agents</title>
+<meta name="description" content="k13d is the safe Kubernetes operations console for AI agents: approval gate, verification loop, and audit log for every AI action on your cluster.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="#">k13d</a>
+  <nav class="nav-links">
+    <a href="#features" data-i18n="nav.features">기능</a>
+    <a href="#download" data-i18n="nav.download">다운로드</a>
+    <a href="https://cloudbro-kube-ai.github.io/k13d/" data-i18n="nav.docs">문서</a>
+    <a href="https://github.com/cloudbro-kube-ai/k13d">GitHub</a>
+  </nav>
+  <div class="lang-toggle" role="group" aria-label="Language">
+    <button id="lang-ko" type="button">KO</button>
+    <button id="lang-en" type="button">EN</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="hero-badge" data-i18n="hero.badge">오픈소스 · MIT</p>
+    <h1 data-i18n="hero.title">AI 에이전트를 위한 안전한 Kubernetes 운영 콘솔</h1>
+    <p class="hero-sub" data-i18n="hero.sub">어떤 AI를 쓰든, 클러스터를 바꾸는 모든 행동은 k13d의 승인 게이트를 거칩니다.</p>
+    <div class="hero-actions">
+      <a id="hero-download" class="btn btn-primary" href="https://github.com/cloudbro-kube-ai/k13d/releases/latest">
+        <span data-i18n="hero.download">다운로드</span> <span id="hero-download-meta" class="btn-meta"></span>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/cloudbro-kube-ai/k13d" data-i18n="hero.github">GitHub에서 보기</a>
+    </div>
+    <div class="install-box">
+      <code id="curl-cmd">curl -fsSL https://k13d.dev/install.sh | sh</code>
+      <button id="copy-curl" type="button" data-i18n="hero.copy">복사</button>
+    </div>
+  </section>
+
+  <section class="preview" aria-label="Dashboard preview">
+    <div class="preview-window">
+      <div class="preview-bar"><span></span><span></span><span></span><em data-i18n="preview.title">오늘의 클러스터</em></div>
+      <div class="preview-body">
+        <div class="preview-main">
+          <div class="stat-row">
+            <div class="stat"><strong>12</strong><span>Nodes</span></div>
+            <div class="stat"><strong>248</strong><span>Pods</span></div>
+            <div class="stat warn"><strong>2</strong><span data-i18n="preview.anomalies">이상 징후</span></div>
+            <div class="stat accent"><strong id="pending-count">1</strong><span data-i18n="preview.pending">승인 대기</span></div>
+          </div>
+          <div class="approval-card" id="approval-card">
+            <div class="approval-head">
+              <span class="badge badge-warn" data-i18n="preview.approvalBadge">승인 대기</span>
+              <span class="approval-agent">Claude Code · MCP</span>
+            </div>
+            <code class="approval-cmd">kubectl rollout restart deployment/payments-api -n payments</code>
+            <p class="approval-reason" data-i18n="preview.reason">근거: payments-api 파드 3개 CrashLoopBackOff, 최근 배포 후 오류율 18%</p>
+            <div class="approval-actions">
+              <button id="approve-btn" class="btn btn-primary btn-sm" type="button" data-i18n="preview.approve">승인</button>
+              <button id="reject-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="preview.reject">거부</button>
+              <span id="approval-status" class="approval-status" role="status"></span>
+            </div>
+          </div>
+        </div>
+        <aside class="preview-side">
+          <h3 data-i18n="preview.timeline">최근 AI 행동</h3>
+          <ul class="timeline" id="timeline">
+            <li><span class="dot ok"></span><div><strong data-i18n="preview.t1">로그 조회</strong><small>payments-api · 2m</small></div></li>
+            <li><span class="dot ok"></span><div><strong data-i18n="preview.t2">이벤트 분석</strong><small>payments · 5m</small></div></li>
+            <li><span class="dot warn"></span><div><strong data-i18n="preview.t3">재시작 제안</strong><small data-i18n="preview.t3sub">승인 대기 중</small></div></li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <h2 data-i18n="features.title">핵심 기능</h2>
+    <div class="feature-grid">
+      <article class="feature">
+        <h3 data-i18n="features.gate.title">승인 게이트</h3>
+        <p data-i18n="features.gate.body">AI 에이전트의 변경 요청은 정책 판정을 거쳐, 위험한 작업은 사람의 승인을 받아야 실행됩니다.</p>
+      </article>
+      <article class="feature">
+        <h3 data-i18n="features.verify.title">검증 루프</h3>
+        <p data-i18n="features.verify.body">승인 후 실행 결과를 자동으로 검증하고, 실패하면 롤백 경로를 제시합니다.</p>
+      </article>
+      <article class="feature">
+        <h3 data-i18n="features.audit.title">감사 로그</h3>
+        <p data-i18n="features.audit.body">어떤 에이전트가, 어떤 근거로, 누구의 승인을 받아 무엇을 했는지 전부 기록됩니다.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="download" class="download">
+    <h2 data-i18n="download.title">다운로드</h2>
+    <p class="download-version"><span data-i18n="download.latest">최신 버전</span>: <strong id="release-tag">—</strong>
+      <a id="release-link" href="https://github.com/cloudbro-kube-ai/k13d/releases/latest" data-i18n="download.allReleases">모든 릴리스</a></p>
+    <p id="download-status" class="download-status" role="status" data-i18n="download.loading">릴리스 정보를 불러오는 중…</p>
+    <div class="table-wrap">
+      <table id="asset-table" hidden>
+        <thead><tr>
+          <th data-i18n="download.col.kind">종류</th>
+          <th>OS</th><th data-i18n="download.col.arch">아키텍처</th>
+          <th data-i18n="download.col.file">파일</th>
+          <th data-i18n="download.col.size">크기</th>
+        </tr></thead>
+        <tbody id="asset-rows"></tbody>
+      </table>
+    </div>
+
+    <div class="install-tabs">
+      <div class="tab-bar" role="tablist">
+        <button class="tab active" data-tab="curl" type="button">curl</button>
+        <button class="tab" data-tab="brew" type="button">Homebrew</button>
+        <button class="tab" data-tab="krew" type="button">krew</button>
+        <button class="tab" data-tab="docker" type="button">Docker</button>
+      </div>
+      <div class="tab-panel" data-panel="curl"><code>curl -fsSL https://k13d.dev/install.sh | sh</code></div>
+      <div class="tab-panel" data-panel="brew" hidden><code>brew install cloudbro-kube-ai/tap/k13d</code></div>
+      <div class="tab-panel" data-panel="krew" hidden><code>kubectl krew install k13d</code></div>
+      <div class="tab-panel" data-panel="docker" hidden><code>docker run --rm -p 8080:8080 ghcr.io/cloudbro-kube-ai/k13d</code></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>k13d · MIT License</span>
+  <nav>
+    <a href="https://github.com/cloudbro-kube-ai/k13d">GitHub</a>
+    <a href="https://cloudbro-kube-ai.github.io/k13d/" data-i18n="nav.docs">문서</a>
+    <a href="https://github.com/cloudbro-kube-ai/k13d/releases" data-i18n="footer.releases">릴리스</a>
+  </nav>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
