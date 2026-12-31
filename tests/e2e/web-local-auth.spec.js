@@ -30,12 +30,22 @@ async function login(page) {
   await expect(page.locator('.top-bar')).toBeVisible();
   await expect(page.locator('#user-badge')).toHaveText(/admin/i);
   await expect(page.locator('#panel-title')).toHaveText(/Pods/i);
+  // Mockup shell: sidebar is the mockup nav (홈 active on boot) and the
+  // resource menu groups live in #resource-subnav, hidden on home.
+  await expect(page.locator('.nav-item[data-view="dashboard"]')).toBeVisible();
+  await expect(page.locator('.nav-item[data-view="dashboard"]')).toHaveClass(/active/);
+  await expect(page.locator('#resource-subnav')).toBeHidden();
 }
 
 async function openCustomView(page, resource, containerSelector, functionName) {
   const nav = page.locator(`.menu-item[data-resource="${resource}"]`);
   const container = page.locator(containerSelector);
 
+  // Resource menu items live in #resource-subnav, which is hidden on
+  // non-cluster screens; open it via the mockup 리소스 nav first.
+  if (!(await nav.isVisible())) {
+    await page.locator('.nav-item[data-view="resources"]').click();
+  }
   await expect(nav).toBeVisible();
   await nav.click({ force: true });
 
@@ -67,8 +77,12 @@ async function fetchResourceCount(page, resource) {
 test('local auth browser journey covers main web workflows', async ({ page }) => {
   await login(page);
 
-  // The app boots into the Overview view where #main-panel is hidden;
-  // open a resource view so the filter bar becomes visible.
+  // The app boots into the Overview (홈) view where #main-panel and the
+  // resource subnav are hidden; open 리소스 in the mockup sidebar first,
+  // then a resource view so the filter bar becomes visible.
+  await page.locator('.nav-item[data-view="resources"]').click();
+  await expect(page.locator('#resource-subnav')).toBeVisible();
+  await expect(page.locator('.nav-item[data-view="resources"]')).toHaveClass(/active/);
   await page.locator('.menu-item[data-resource="pods"]').click({ force: true });
   await expect(page.locator('#main-panel')).toBeVisible();
 
@@ -164,10 +178,10 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
     applyFilterAndSort();
   });
 
-  // Overview has no dedicated sidebar item anymore; the app opens it via
-  // showOverviewPanel() (also bound to the sidebar logo).
-  await page.evaluate(() => showOverviewPanel());
+  // 홈 in the mockup sidebar opens the Overview and hides the subnav.
+  await page.locator('.nav-item[data-view="dashboard"]').click();
   await expect(page.locator('#overview-container')).toBeVisible();
+  await expect(page.locator('#resource-subnav')).toBeHidden();
 
   // Applications is behind the experimental visualization flag (#154); enable it first.
   await page.evaluate(() => {
@@ -186,7 +200,8 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await expect(page.locator('#timeline-container')).toBeVisible();
   await expect(page.locator('#timeline-body')).not.toContainText(/Failed:/i);
 
-  // Reports is behind the experimental flag (#154); enable it and scope to the sidebar menu.
+  // Reports is behind the experimental flag (#154); enable it. It lives in
+  // the resource subnav, visible here after the timeline custom view.
   await page.evaluate(() => {
     const prefs = JSON.parse(localStorage.getItem('k13d_experimental_features') || '{}');
     if (!prefs.reports && window.toggleExperimentalFeature) {
@@ -200,7 +215,8 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await page.getByRole('button', { name: 'Close reports' }).click();
   await expect(page.locator('#reports-modal')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Settings' }).click();
+  // 설정 in the mockup sidebar (시스템) opens the settings modal.
+  await page.locator('.nav-item[data-view="settings"]').click();
   await expect(page.locator('#settings-modal')).toBeVisible();
 
   await page.getByRole('tab', { name: 'AI' }).click();
@@ -258,6 +274,7 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await page.getByRole('button', { name: 'Close shortcuts' }).click();
   await expect(page.locator('#shortcuts-modal')).toBeHidden();
 
+  // 로그아웃 lives in the sidebar operator row.
   await page.locator('#logout-btn').click();
   await expect(page.locator('#login-page')).toBeVisible();
 });

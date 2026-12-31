@@ -2,8 +2,10 @@
  * Mockup views — 승인 대기 / 인시던트 / 정책 / 감사 로그 / MCP 연결
  *
  * Adds the five screens that only existed in the full-screen mockup to the
- * real app, without touching index.html:
- *  - a sidebar menu group ("AI 운영") is injected into .sidebar-nav
+ * real app:
+ *  - entry points are the mockup sidebar nav items in index.html
+ *    (승인 대기/인시던트/정책/감사 로그/MCP 연결, badge #mv-approvals-badge);
+ *    shell-nav.js keeps their active state in sync
  *  - a single .custom-view-container (#mockup-view-container) is injected
  *    into .content-wrapper and registered in customViewIds (shared.js),
  *    so existing navigation (switchResource / showOverviewPanel /
@@ -165,54 +167,11 @@
         } catch (e) { /* shared.js not loaded yet; manual hiding still applies */ }
     }
 
-    function ensureSidebar() {
-        var nav = document.querySelector('.sidebar-nav');
-        if (!nav || document.getElementById('mv-nav-group')) return;
-        var group = document.createElement('div');
-        group.className = 'menu-group';
-        group.id = 'mv-nav-group';
-        var items = VIEWS.map(function (view) {
-            var badge = view.key === 'approvals'
-                ? '<span class="mv-nav-count" id="mv-approvals-badge" hidden></span>' : '';
-            return '<div class="menu-item" data-resource="' + view.resource + '" data-mv-view="' + view.key +
-                '" role="button" tabindex="0" title="' + esc(view.label) + '">' +
-                '<span class="menu-item-icon"></span>' +
-                '<span class="menu-item-text">' + esc(view.label) + '</span>' + badge + '</div>';
-        }).join('');
-        group.innerHTML =
-            '<div class="menu-group-title" role="button" tabindex="0">' +
-            '<span class="menu-group-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/>' +
-            '<path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>' +
-            '<span class="menu-group-title-text">AI 운영</span>' +
-            '<span class="menu-group-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<path d="m6 9 6 6 6-6"/></svg></span></div>' +
-            '<div class="menu-group-items">' + items + '</div>';
-        nav.appendChild(group);
-
-        group.querySelector('.menu-group-title').addEventListener('click', function () {
-            if (typeof window.toggleMenuGroup === 'function') window.toggleMenuGroup(this);
-            else group.classList.toggle('collapsed');
-        });
-        group.querySelectorAll('[data-mv-view]').forEach(function (item) {
-            item.addEventListener('click', function () { showMockupView(item.dataset.mvView); });
-            item.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    showMockupView(item.dataset.mvView);
-                }
-            });
-        });
-    }
-
     /* ---------------- view switching ---------------- */
 
     function showMockupView(viewKey) {
         var view = VIEWS.filter(function (v) { return v.key === viewKey; })[0];
         if (!view) return;
-        ensureSidebar();
         var container = ensureContainer();
         if (!container) return;
         registerCustomView();
@@ -1037,7 +996,6 @@
 
     var badgeTimer = null;
     function init() {
-        ensureSidebar();
         ensureContainer();
         registerCustomView();
         refreshApprovalsBadge();
