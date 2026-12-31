@@ -501,23 +501,23 @@
                                 <span class="menu-item-icon"><i data-lucide="git-branch"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_topology">Topology</span>
                             </div>
-                            <div class="menu-item" data-resource="applications" onclick="showApplicationsView()" role="button" tabindex="0">
+                            <div class="menu-item" data-resource="applications" data-experimental="visualization" onclick="showApplicationsView()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="layers"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_applications">Applications</span>
                             </div>
-                            <div class="menu-item" data-resource="rbac-viz" onclick="showRBACVizView()" role="button" tabindex="0">
+                            <div class="menu-item" data-resource="rbac-viz" data-experimental="visualization" onclick="showRBACVizView()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="users"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_rbac_viewer">RBAC Viewer</span>
                             </div>
-                            <div class="menu-item" data-resource="netpol-viz" onclick="showNetPolVizView()" role="button" tabindex="0">
+                            <div class="menu-item" data-resource="netpol-viz" data-experimental="visualization" onclick="showNetPolVizView()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="share-2"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_netpol_map">Net Policy Map</span>
                             </div>
-                            <div class="menu-item" data-resource="timeline" onclick="showTimelineView()" role="button" tabindex="0">
+                            <div class="menu-item" data-resource="timeline" data-experimental="visualization" onclick="showTimelineView()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="calendar"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_timeline">Event Timeline</span>
                             </div>
-                            <div class="menu-item" data-resource="cluster-viz" onclick="showClusterVisualizer()" role="button" tabindex="0">
+                            <div class="menu-item" data-resource="cluster-viz" data-experimental="visualization" onclick="showClusterVisualizer()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="aperture"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_cluster_visualizer">Cluster Visualizer</span>
                             </div>
@@ -532,7 +532,7 @@
                             <span class="menu-group-arrow"><i data-lucide="chevron-down"></i></span>
                         </div>
                         <div class="menu-group-items">
-                            <div class="menu-item" data-resource="metrics" onclick="showMetricsDashboard()" role="button" tabindex="0">
+                            <div class="menu-item" data-resource="metrics" data-experimental="metrics" onclick="showMetricsDashboard()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="bar-chart-2"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_metrics">Metrics</span>
                             </div>
@@ -540,7 +540,7 @@
                                 <span class="menu-item-icon"><i data-lucide="file-search"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_audit_logs">Audit Logs</span>
                             </div>
-                            <div class="menu-item" onclick="showReports()" role="button" tabindex="0">
+                            <div class="menu-item" data-experimental="reports" onclick="showReports()" role="button" tabindex="0">
                                 <span class="menu-item-icon"><i data-lucide="clipboard"></i></span>
                                 <span class="menu-item-text" data-i18n="nav_reports">Reports</span>
                             </div>
@@ -1161,6 +1161,33 @@
                                 <option value="light">Light (Default)</option>
                                 <option value="dark">Dark</option>
                             </select>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <h4>Experimental Features</h4>
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-label">Metrics History</div>
+                                <div class="settings-description">Show the Metrics dashboard in the navigation</div>
+                            </div>
+                            <div class="auto-refresh-toggle" id="setting-experimental-metrics"
+                                onclick="toggleExperimentalFeature('metrics')"></div>
+                        </div>
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-label">Reports</div>
+                                <div class="settings-description">Show Reports (including cost estimates) in the navigation</div>
+                            </div>
+                            <div class="auto-refresh-toggle" id="setting-experimental-reports"
+                                onclick="toggleExperimentalFeature('reports')"></div>
+                        </div>
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-label">Extra Visualizations</div>
+                                <div class="settings-description">Show Applications, RBAC Viewer, Net Policy Map, Event Timeline and Cluster Visualizer</div>
+                            </div>
+                            <div class="auto-refresh-toggle" id="setting-experimental-visualization"
+                                onclick="toggleExperimentalFeature('visualization')"></div>
                         </div>
                     </div>
                 </div>

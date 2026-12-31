@@ -48,6 +48,7 @@ var JSFiles = []string{
 	"js/features/insights.js",
 	"js/features/topology-flow.js",
 	"js/features/workspace.js",
+	"js/features/experimental.js",
 	"js/features/custom-views/cluster-visualizer.js",
 	"js/features/command-palette.js",
 	"js/bootstrap.js",
