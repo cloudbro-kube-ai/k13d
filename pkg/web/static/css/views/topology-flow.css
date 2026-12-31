@@ -1,79 +1,775 @@
-/* Topology flow controls (#153) — #149 tokens only */
-.topology-flow-controls {
+/* ============================================================
+ * Topology — mockup presentation (k13d.html #view-topology)
+ * DOM is rebuilt by topology-flow.js into:
+ *   .topo-page-head / #topology-stage(.topo-stat-strip,
+ *   #topology-toolbar, .topo-toolbar-extra, .topo-split(
+ *   .topo-canvas-col(.topo-canvas-wrap>#topology-graph), #topology-detail))
+ * Selectors are scoped under #topology-container.topo-mockup so they
+ * win over views.css / mockup-screens.css / mockup.css, which load
+ * after this file in the bundle. Tokens are the mockup primitives
+ * from variables.css (--bg, --panel, --text-2, ...).
+ * ============================================================ */
+
+#topology-container.topo-mockup {
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 24px 28px 28px;
+    box-sizing: border-box;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+}
+#topology-container.topo-mockup button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* ---------- Page head (mockup .page-head) ---------- */
+#topology-container.topo-mockup .topo-page-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    flex: none;
+}
+#topology-container.topo-mockup .topo-page-head h1 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0;
+    line-height: 1.3;
+    color: var(--text);
+}
+#topology-container.topo-mockup .topo-page-date {
+    color: var(--text-3);
+    font-size: 13px;
+    margin: 3px 0 0;
+}
+#topology-container.topo-mockup .topo-spacer { flex: 1; }
+#topology-container.topo-mockup .topo-tag {
+    font-size: 12px;
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 2px 9px;
+    line-height: 1.6;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
-}
-.topology-flow-controls button {
-    padding: 6px 10px;
-    border-radius: var(--radius-md, 6px);
-    border: 1px solid var(--border-color);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: var(--font-size-sm, 12px);
-}
-.topology-flow-controls button.active {
-    border-color: var(--accent);
-    color: var(--accent);
-}
-.topology-flow-metrics {
-    color: var(--text-secondary);
-    font-size: var(--font-size-sm, 12px);
     white-space: nowrap;
 }
-.topology-flow-metrics.has-abnormal {
-    color: var(--status-danger);
+#topology-container.topo-mockup .topo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    flex: none;
+    display: inline-block;
 }
-/* Fullscreen: native + overlay fallback */
-#topology-container:fullscreen {
-    background: var(--bg-primary);
-    padding: 12px;
+#topology-container.topo-mockup .topo-dot.green { background: var(--green); }
+#topology-container.topo-mockup .topo-dot.red { background: var(--red); }
+#topology-container.topo-mockup .topo-dot.amber { background: var(--amber); }
+#topology-container.topo-mockup .topo-dot.pulse {
+    animation: topoPulse 1.6s ease-in-out infinite;
 }
-#topology-container:fullscreen #topology-graph {
+@keyframes topoPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .35; }
+}
+
+/* ---------- Stage / stat strip (mockup #topoStage, .stat-strip) ---------- */
+#topology-container.topo-mockup #topology-stage {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-height: 0;
 }
-#topology-container.topology-overlay-fullscreen {
+#topology-container.topo-mockup .topo-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    flex: none;
+}
+#topology-container.topo-mockup .topo-stat { padding: 11px 14px; min-width: 0; }
+#topology-container.topo-mockup .topo-stat + .topo-stat {
+    border-left: 1px solid var(--border);
+}
+#topology-container.topo-mockup .topo-stat-value {
+    font-size: 15px;
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+    white-space: nowrap;
+}
+#topology-container.topo-mockup .topo-stat-label {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 1px;
+}
+
+/* ---------- Toolbar (mockup .topo-toolbar) ---------- */
+#topology-container.topo-mockup #topology-toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 16px 0 12px;
+    padding: 0;
+    background: none;
+    border-bottom: 0;
+    flex: none;
+}
+#topology-container.topo-mockup #topology-toolbar .topo-grow { flex: 1; }
+#topology-container.topo-mockup #topology-ns-select {
+    min-height: 38px;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+}
+#topology-container.topo-mockup #topology-ns-select:hover {
+    border-color: var(--border-strong);
+}
+#topology-container.topo-mockup #topology-ns-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+/* Flow play/stop segment (mockup .flow-controls) */
+#topology-container.topo-mockup .topo-flow-controls {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    overflow: hidden;
+}
+#topology-container.topo-mockup .topo-flow-controls button {
+    background: var(--panel);
+    border: 0;
+    border-radius: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 650;
+    padding: 7px 14px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background .15s, color .15s;
+}
+#topology-container.topo-mockup .topo-flow-controls button + button {
+    border-left: 1px solid var(--border);
+}
+#topology-container.topo-mockup .topo-flow-controls button:hover {
+    background: var(--panel-3);
+    color: var(--text);
+}
+#topology-container.topo-mockup .topo-flow-controls button.active {
+    background: var(--accent);
+    color: #fff;
+}
+#topology-container.topo-mockup .topo-flow-controls button.active.stop {
+    background: var(--amber);
+    color: #1a1206;
+}
+#topology-container.topo-mockup .topo-flow-icon { font-size: 11px; line-height: 1; }
+
+/* Zoom segment (mockup .zoom-controls) */
+#topology-container.topo-mockup .topo-zoom-controls {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    overflow: hidden;
+}
+#topology-container.topo-mockup .topo-zoom-controls button {
+    background: var(--panel);
+    border: 0;
+    border-radius: 0;
+    color: var(--text-2);
+    font-size: 15px;
+    font-weight: 600;
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    line-height: 1;
+    transition: background .15s, color .15s;
+}
+#topology-container.topo-mockup .topo-zoom-controls button + button {
+    border-left: 1px solid var(--border);
+}
+#topology-container.topo-mockup .topo-zoom-controls button:hover {
+    background: var(--panel-3);
+    color: var(--text);
+}
+#topology-container.topo-mockup .topo-zoom-controls .topo-zoom-level {
+    width: auto;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-family: var(--mono);
+    cursor: default;
+}
+#topology-container.topo-mockup .topo-zoom-controls .topo-zoom-fit {
+    font-size: 12.5px;
+    width: auto;
+    padding: 0 11px;
+}
+
+/* Fullscreen / close buttons (mockup .btn.topo-fs-btn/.topo-close-btn) */
+#topology-container.topo-mockup .topo-fs-btn,
+#topology-container.topo-mockup .topo-close-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 7px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    transition: background .15s, border-color .15s, color .15s;
+}
+#topology-container.topo-mockup .topo-fs-btn:hover,
+#topology-container.topo-mockup .topo-close-btn:hover {
+    background: var(--panel-3);
+}
+#topology-container.topo-mockup .topo-fs-btn svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    flex: none;
+}
+#topology-container.topo-mockup .topo-fs-btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+#topology-container.topo-mockup .topo-close-btn { display: none; }
+#topology-container.topo-mockup #topology-stage.topo-expanded .topo-close-btn {
+    display: inline-flex;
+}
+
+/* Edge legend (mockup .topo-legend) */
+#topology-container.topo-mockup .topo-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    color: var(--text-3);
+    font-size: 12.5px;
+    align-items: center;
+    margin-left: 0;
+}
+#topology-container.topo-mockup .topo-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+#topology-container.topo-mockup .topo-legend-line {
+    width: 22px;
+    border-top: 2.5px solid var(--accent);
+    border-radius: 2px;
+    display: inline-block;
+}
+#topology-container.topo-mockup .topo-legend-line.ref {
+    border-top: 2px dashed var(--text-3);
+}
+#topology-container.topo-mockup .topo-legend-line.sched {
+    border-top: 2px dotted var(--text-3);
+}
+#topology-container.topo-mockup .topo-legend-line.err {
+    border-top: 2.5px dashed var(--red);
+}
+
+/* Secondary row: pre-existing filters the mockup does not have
+   (kind filter, search, tree view, ConfigMap/Secret/NetPol toggles),
+   kept functional but visually subordinate to the mockup toolbar. */
+#topology-container.topo-mockup .topo-toolbar-extra {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: -4px 0 12px;
+    flex: none;
+}
+#topology-container.topo-mockup .topo-extra-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-3);
+    letter-spacing: .03em;
+}
+#topology-container.topo-mockup .topo-toolbar-extra select,
+#topology-container.topo-mockup .topo-toolbar-extra input[type="text"] {
+    min-height: 32px;
+    box-sizing: border-box;
+    padding: 5px 9px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+}
+#topology-container.topo-mockup .topo-toolbar-extra input[type="text"] {
+    min-width: 180px;
+}
+#topology-container.topo-mockup .topo-toolbar-extra input[type="text"]::placeholder {
+    color: var(--text-3);
+}
+#topology-container.topo-mockup .topo-toolbar-extra select:focus,
+#topology-container.topo-mockup .topo-toolbar-extra input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+}
+#topology-container.topo-mockup .topo-toolbar-extra button {
+    min-height: 32px;
+    padding: 5px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+#topology-container.topo-mockup .topo-toolbar-extra button:hover {
+    background: var(--panel-3);
+}
+#topology-container.topo-mockup .topo-toolbar-extra label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: pointer;
+    min-height: 32px;
+}
+#topology-container.topo-mockup .topo-toolbar-extra input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+/* ---------- Split: canvas + context (mockup .split.wide-left) ---------- */
+#topology-container.topo-mockup .topo-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 348px;
+    gap: 20px;
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+}
+#topology-container.topo-mockup .topo-canvas-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+#topology-container.topo-mockup .topo-canvas-wrap {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-2);
+    overflow: hidden;
+    flex: 1;
+    min-height: 440px;
+}
+html[data-theme="light"] #topology-container.topo-mockup .topo-canvas-wrap {
+    background: var(--panel-2);
+}
+#topology-container.topo-mockup #topology-graph {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    position: relative;
+    overflow: hidden;
+    flex: none;
+}
+#topology-container.topo-mockup .topo-live {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+    z-index: 5;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 3px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+}
+#topology-container.topo-mockup .topo-hint {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    z-index: 5;
+    font-size: 12px;
+    color: var(--text-3);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 9px;
+    pointer-events: none;
+}
+#topology-container.topo-mockup .topo-main-foot {
+    margin: 12px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.6;
+    flex: none;
+}
+
+/* ---------- Context panel (mockup .context / .ctx-card) ---------- */
+#topology-container.topo-mockup #topology-detail {
+    display: block;
+    position: static;
+    width: auto;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: var(--text);
+    scroll-margin-top: 16px;
+}
+#topology-container.topo-mockup .topology-detail-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border-bottom: 0;
+    background: none;
+}
+#topology-container.topo-mockup .topology-detail-header h3 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    margin: 0;
+    color: var(--text-2);
+}
+#topology-container.topo-mockup .topo-detail-kind {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-3);
+}
+#topology-container.topo-mockup .topology-detail-close { display: none; }
+#topology-container.topo-mockup .topology-detail-body {
+    padding: 0;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--text-2);
+}
+#topology-container.topo-mockup .topo-ctx-card {
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    background: var(--panel);
+    padding: 15px 16px;
+    margin-top: 14px;
+}
+#topology-container.topo-mockup .topo-ctx-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+#topology-container.topo-mockup .topo-mark-chip {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: var(--accent);
+    border: 1px solid var(--border-strong);
+    background: var(--panel-3);
+}
+#topology-container.topo-mockup .topo-pill {
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    border-radius: 4px;
+    padding: 2px 7px;
+    line-height: 1.6;
+    white-space: nowrap;
+    background: var(--panel-3);
+}
+#topology-container.topo-mockup .topo-pill.allow { color: var(--green); }
+#topology-container.topo-mockup .topo-pill.ask { color: var(--amber); }
+#topology-container.topo-mockup .topo-pill.deny { color: var(--red); }
+#topology-container.topo-mockup .topo-ctx-title {
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.45;
+    color: var(--text);
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+#topology-container.topo-mockup .topo-ctx-sub {
+    font-size: 12.5px;
+    color: var(--text-3);
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+#topology-container.topo-mockup .topo-ctx-block { margin-top: 15px; }
+#topology-container.topo-mockup .topo-ctx-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-3);
+    letter-spacing: .03em;
+    margin-bottom: 5px;
+}
+#topology-container.topo-mockup .topo-ctx-text {
+    font-size: 13.5px;
+    color: var(--text-2);
+    line-height: 1.65;
+}
+#topology-container.topo-mockup .topo-kv {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 6px 14px;
+    padding: 3px 0;
+    font-size: 13px;
+}
+#topology-container.topo-mockup .topo-kv-key {
+    color: var(--text-3);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding-top: 2px;
+    overflow-wrap: anywhere;
+}
+#topology-container.topo-mockup .topo-kv-value {
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+}
+/* Connection rows (mockup .topo-conn) */
+#topology-container.topo-mockup .topo-conn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13px;
+    padding: 7px 11px;
+    margin-top: 7px;
+    min-height: 38px;
+    box-sizing: border-box;
+}
+#topology-container.topo-mockup .topo-conn:hover {
+    border-color: var(--border-strong);
+}
+#topology-container.topo-mockup .topo-conn-dir {
+    color: var(--text-3);
+    font-family: var(--mono);
+    font-size: 12px;
+    flex: none;
+}
+#topology-container.topo-mockup .topo-conn-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#topology-container.topo-mockup .topo-conn-rate {
+    margin-left: auto;
+    color: var(--text-3);
+    font-size: 12px;
+    white-space: nowrap;
+    flex: none;
+}
+/* Context actions: card footer (mockup .approval-foot) */
+#topology-container.topo-mockup .topology-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    border: 1px solid var(--border);
+    border-radius: 0 0 10px 10px;
+    background: var(--panel);
+    padding: 14px 16px 15px;
+}
+#topology-container.topo-mockup #topology-detail:not(.has-selection) .topology-detail-actions {
+    display: none;
+}
+#topology-container.topo-mockup #topology-detail:not(.has-selection) .topo-ctx-card {
+    border-bottom: 1px solid var(--border);
+    border-radius: 10px;
+}
+#topology-container.topo-mockup .topology-detail-actions button {
+    width: auto;
+    min-height: 34px;
+    padding: 6px 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+#topology-container.topo-mockup .topology-detail-actions button:hover {
+    background: var(--panel-3);
+    opacity: 1;
+}
+#topology-container.topo-mockup .topology-detail-actions #topology-view-dashboard-btn {
+    margin-left: auto;
+}
+
+/* ---------- Fullscreen stage (mockup #topoStage:fullscreen) ---------- */
+#topology-container.topo-mockup #topology-stage:fullscreen,
+#topology-container.topo-mockup #topology-stage.topo-expanded {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    padding: 14px 18px calc(14px + max(env(safe-area-inset-bottom, 0px), 0px));
+    overflow: hidden;
+    box-sizing: border-box;
+}
+#topology-container.topo-mockup #topology-stage:fullscreen {
+    width: 100%;
+    height: 100%;
+}
+#topology-container.topo-mockup #topology-stage.topo-expanded {
     position: fixed;
     inset: 0;
     z-index: 1200;
-    background: var(--bg-primary);
-    padding: 12px;
-    display: flex !important;
-    flex-direction: column;
+    height: 100dvh;
 }
-#topology-container.topology-overlay-fullscreen #topology-graph {
+#topology-container.topo-mockup #topology-stage:fullscreen .topo-stat-strip,
+#topology-container.topo-mockup #topology-stage.topo-expanded .topo-stat-strip {
+    margin-top: 0;
+}
+#topology-container.topo-mockup #topology-stage:fullscreen #topology-toolbar,
+#topology-container.topo-mockup #topology-stage.topo-expanded #topology-toolbar {
+    margin: 12px 0;
+    padding: 0;
+}
+#topology-container.topo-mockup #topology-stage:fullscreen .topo-split,
+#topology-container.topo-mockup #topology-stage.topo-expanded .topo-split {
     flex: 1;
     min-height: 0;
 }
-/* Narrow screens: do not shrink the diagram into illegibility.
-   Stack toolbar/detail vertically and keep the graph at readable size. */
+#topology-container.topo-mockup #topology-stage:fullscreen .topo-canvas-wrap,
+#topology-container.topo-mockup #topology-stage.topo-expanded .topo-canvas-wrap {
+    flex: 1;
+    min-height: 0;
+}
+#topology-container.topo-mockup #topology-stage:fullscreen .topo-main-foot,
+#topology-container.topo-mockup #topology-stage.topo-expanded .topo-main-foot {
+    display: none;
+}
+#topology-container.topo-mockup #topology-stage:fullscreen #topology-detail,
+#topology-container.topo-mockup #topology-stage.topo-expanded #topology-detail {
+    overflow-y: auto;
+    max-height: 100%;
+    min-height: 0;
+}
+
+/* ---------- Narrow screens: stacked (mockup <760px) ----------
+ * Toolbar first, diagram + context stacked vertically, stat strip
+ * below in 2 columns; legend/hint hidden. The graph itself is
+ * re-laid-out stacked in insights.js (namespace groups vertical). */
 @media (max-width: 760px) {
-    #topology-container {
-        flex-direction: column;
-        overflow-y: auto;
+    #topology-container.topo-mockup {
+        padding: 18px 16px 24px;
     }
-    #topology-toolbar {
-        flex-wrap: wrap;
-        gap: 6px;
+    #topology-container.topo-mockup #topology-toolbar { order: 1; }
+    #topology-container.topo-mockup .topo-toolbar-extra { order: 2; }
+    #topology-container.topo-mockup .topo-split { order: 3; }
+    #topology-container.topo-mockup .topo-stat-strip {
+        order: 4;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 16px;
     }
-    #topology-graph {
-        min-height: 70vh;
+    #topology-container.topo-mockup .topo-stat:nth-child(3) {
+        border-left: 0;
+    }
+    #topology-container.topo-mockup .topo-stat:nth-child(n+3) {
+        border-top: 1px solid var(--border);
+    }
+    #topology-container.topo-mockup .topo-legend,
+    #topology-container.topo-mockup .topo-hint {
+        display: none;
+    }
+    #topology-container.topo-mockup .topo-split {
+        grid-template-columns: minmax(0, 1fr);
         flex: none;
     }
-    #topology-detail {
+    #topology-container.topo-mockup .topo-canvas-wrap {
+        flex: none;
+        height: 70vh;
+        min-height: 420px;
+    }
+    #topology-container.topo-mockup #topology-detail {
         position: static;
         width: auto;
         max-height: none;
+        overflow: visible;
+        scroll-margin-top: 76px;
     }
-    .topology-legend {
-        display: none;
+    #topology-container.topo-mockup #topology-stage:fullscreen,
+    #topology-container.topo-mockup #topology-stage.topo-expanded {
+        padding: 12px 12px calc(12px + max(env(safe-area-inset-bottom, 0px), 0px));
+        overflow-y: auto;
+    }
+    #topology-container.topo-mockup #topology-stage:fullscreen .topo-split,
+    #topology-container.topo-mockup #topology-stage.topo-expanded .topo-split {
+        grid-template-columns: minmax(0, 1fr);
+        flex: none;
+    }
+    #topology-container.topo-mockup #topology-stage:fullscreen .topo-canvas-wrap,
+    #topology-container.topo-mockup #topology-stage.topo-expanded .topo-canvas-wrap {
+        flex: none;
+    }
+    #topology-container.topo-mockup #topology-stage:fullscreen #topology-detail,
+    #topology-container.topo-mockup #topology-stage.topo-expanded #topology-detail {
+        overflow: visible;
+        max-height: none;
     }
 }
+
+/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .topology-flow-controls button {
+    #topology-container.topo-mockup .topo-dot.pulse {
+        animation: none;
+    }
+    #topology-container.topo-mockup .topo-flow-controls button,
+    #topology-container.topo-mockup .topo-zoom-controls button,
+    #topology-container.topo-mockup .topo-fs-btn,
+    #topology-container.topo-mockup .topo-close-btn {
         transition: none;
     }
 }

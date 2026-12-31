@@ -143,6 +143,42 @@ async function decideAccessRequest(id, approved) {
     loadHomeApprovals(true);
 }
 
+
+// Health score ring (mockup "건강 점수"): weighted from real /api/overview
+// counts — nodes ready 40, pods running 30, deployments healthy 30.
+// Categories with no resources are excluded and weights renormalized.
+function renderHomeHealthScore(ov) {
+    const numEl = document.getElementById('health-score-num');
+    const stateEl = document.getElementById('health-score-state');
+    const ringEl = document.getElementById('health-ring-progress');
+    const wrapEl = document.querySelector('.health');
+    if (!numEl || !stateEl) return;
+    const parts = [
+        { weight: 40, ok: ov?.nodes?.ready || 0, total: ov?.nodes?.total || 0 },
+        { weight: 30, ok: ov?.pods?.running || 0, total: ov?.pods?.total || 0 },
+        { weight: 30, ok: ov?.deployments?.healthy || 0, total: ov?.deployments?.total || 0 },
+    ].filter((part) => part.total > 0);
+    if (!ov || parts.length === 0) {
+        numEl.textContent = '–';
+        stateEl.textContent = '데이터 없음';
+        if (ringEl) ringEl.style.strokeDashoffset = '144.5';
+        if (wrapEl) wrapEl.setAttribute('aria-label', '클러스터 건강 점수 데이터 없음');
+        return;
+    }
+    const weightSum = parts.reduce((sum, part) => sum + part.weight, 0);
+    const score = Math.round(parts.reduce(
+        (sum, part) => sum + part.weight * (part.ok / part.total), 0) / weightSum * 100);
+    const state = score >= 90 ? '양호' : score >= 70 ? '주의' : '위험';
+    const color = score >= 90 ? 'var(--green)' : score >= 70 ? 'var(--amber)' : 'var(--red)';
+    numEl.textContent = String(score);
+    stateEl.textContent = state;
+    if (ringEl) {
+        ringEl.style.stroke = color;
+        ringEl.style.strokeDashoffset = String(144.5 * (1 - score / 100));
+    }
+    if (wrapEl) wrapEl.setAttribute('aria-label', `클러스터 건강 점수 ${score}점, ${state}`);
+}
+
 async function loadHomeAnomalies() {
     const el = document.getElementById('home-anomalies');
     if (!el) return;
@@ -155,6 +191,7 @@ async function loadHomeAnomalies() {
         const items = [];
         if (overviewResp.ok) {
             const ov = await overviewResp.json();
+            renderHomeHealthScore(ov);
             const notReady = (ov.nodes?.total || 0) - (ov.nodes?.ready || 0);
             const notRunning = (ov.pods?.total || 0) - (ov.pods?.running || 0);
             const unhealthy = (ov.deployments?.total || 0) - (ov.deployments?.healthy || 0);
@@ -184,6 +221,7 @@ async function loadHomeAnomalies() {
                 <span class="home-time">${homeEscape(item.time || '')}</span>
             </div>`).join('');
     } catch (e) {
+        renderHomeHealthScore(null);
         console.error('Failed to load anomalies:', e);
         homeSetEmpty(el, 'Could not load anomalies.');
     }

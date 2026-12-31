@@ -232,11 +232,36 @@
         new MutationObserver(callback).observe(el, options);
     }
 
+    // The mockup is dark-first (html[data-theme="dark"]); app.js
+    // initTheme() defaults to light when nothing is saved, which made
+    // the whole shell read as a different design from the mockup.
+    // Respect an explicit saved choice, otherwise start dark.
+    function applyMockupDefaultTheme() {
+        try {
+            if (localStorage.getItem('k13d_theme')) return;
+        } catch (e) { /* storage unavailable: still default dark */ }
+        document.documentElement.setAttribute('data-theme', 'dark');
+        if (typeof window.updateThemeIcon === 'function') window.updateThemeIcon();
+    }
+
+    function syncClusterMenuAria() {
+        var btn = document.getElementById('cluster-btn');
+        var menu = document.getElementById('cluster-dropdown');
+        if (btn && menu) {
+            btn.setAttribute('aria-expanded',
+                menu.classList.contains('active') ? 'true' : 'false');
+        }
+    }
+
     function init() {
+        applyMockupDefaultTheme();
         wrapNavigation();
         syncShellNav();
         syncOperator();
         syncProdBadge();
+        syncClusterMenuAria();
+        observe(document.getElementById('cluster-dropdown'),
+            { attributes: true, attributeFilter: ['class'] }, syncClusterMenuAria);
 
         observe(document.getElementById('settings-modal'),
             { attributes: true, attributeFilter: ['class'] }, syncShellNav);

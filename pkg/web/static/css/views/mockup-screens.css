@@ -712,11 +712,15 @@
     background: var(--ms-bg);
 }
 #overview-container .custom-view-toolbar {
-    /* .page-head */
+    /* .page-head inside .view-inner (1180px, centered like #overview-body) */
     display: flex;
     align-items: flex-end;
     gap: 20px;
     flex-wrap: wrap;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    box-sizing: border-box;
     padding: 26px 28px 0;
     background: none;
     border-bottom: 0;
@@ -2182,7 +2186,8 @@
 /* 설정 모달 크기/탭 */
 #settings-modal .modal {
     width: 100%;
-    max-width: 760px;
+    /* mockup settings view is .view-inner.narrow (820px) */
+    max-width: 820px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2628,7 +2633,8 @@
  * AI 대화 — 목업 .chat-wrap / .msg / .tool-call / .chat-input
  * ============================================================ */
 .ai-panel {
-    background: var(--ms-panel);
+    /* mockup chat sits on --bg, cards/messages on --panel */
+    background: var(--ms-bg);
     border-left: 1px solid var(--ms-border);
 }
 .ai-panel::before {
