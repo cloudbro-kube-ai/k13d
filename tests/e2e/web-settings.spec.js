@@ -205,7 +205,7 @@ test('settings modal exercises each tab and persists configurable state', async 
     await setClassToggle(page, '#setting-streaming', false);
     await setClassToggle(page, '#setting-auto-refresh', false);
     await page.selectOption('#setting-refresh-interval', '120');
-    await page.selectOption('#setting-theme', 'tokyo-night');
+    await page.selectOption('#setting-theme', 'dark');
 
     // General settings auto-save on change (debounced); close and verify persistence.
     await page.getByRole('button', { name: 'Close settings' }).click();
@@ -235,7 +235,7 @@ test('settings modal exercises each tab and persists configurable state', async 
       autoRefresh: localStorage.getItem('k13d_auto_refresh'),
       refreshInterval: localStorage.getItem('k13d_refresh_interval')
     }));
-    expect(currentLocalState.theme).toBe('tokyo-night');
+    expect(currentLocalState.theme).toBe('dark');
     expect(currentLocalState.streaming).toBe('false');
     expect(currentLocalState.autoRefresh).toBe('false');
     expect(currentLocalState.refreshInterval).toBe('120');
