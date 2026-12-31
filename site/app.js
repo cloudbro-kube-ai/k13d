@@ -5,7 +5,8 @@ const I18N = {
   ko: {
     "nav.features": "기능", "nav.download": "다운로드", "nav.docs": "문서",
     "hero.badge": "오픈소스 · MIT",
-    "hero.title": "AI 에이전트를 위한 안전한 Kubernetes 운영 콘솔",
+    "hero.title": "AI 에이전트를 위한 <span class=\"hl\">안전한 Kubernetes</span> 운영 콘솔",
+    "hero.meta": "MIT 라이선스 · 단일 바이너리 · macOS / Linux / Windows",
     "hero.sub": "어떤 AI를 쓰든, 클러스터를 바꾸는 모든 행동은 k13d의 승인 게이트를 거칩니다.",
     "hero.download": "다운로드", "hero.github": "GitHub에서 보기", "hero.copy": "복사", "hero.copied": "복사됨",
     "preview.title": "오늘의 클러스터", "preview.anomalies": "이상 징후", "preview.pending": "승인 대기",
@@ -13,10 +14,11 @@ const I18N = {
     "preview.reason": "근거: payments-api 파드 3개 CrashLoopBackOff, 최근 배포 후 오류율 18%",
     "preview.approve": "승인", "preview.reject": "거부",
     "preview.approved": "실행 중… 검증 완료 ✓", "preview.rejected": "거부됨 — 에이전트에 사유 전달",
-    "preview.timeline": "최근 AI 행동",
+    "preview.timeline": "최근 AI 행동", "preview.topology": "토폴로지",
+    "preview.side.resources": "리소스", "preview.side.topology": "토폴로지", "preview.side.policy": "정책", "preview.side.audit": "감사 로그",
     "preview.t1": "로그 조회", "preview.t2": "이벤트 분석", "preview.t3": "재시작 제안", "preview.t3sub": "승인 대기 중",
     "preview.t3done": "재시작 승인·검증 완료",
-    "features.title": "핵심 기능",
+    "features.title": "핵심 기능", "features.sub": "AI가 클러스터를 바꿀 때 필요한 세 가지 안전장치",
     "features.gate.title": "승인 게이트",
     "features.gate.body": "AI 에이전트의 변경 요청은 정책 판정을 거쳐, 위험한 작업은 사람의 승인을 받아야 실행됩니다.",
     "features.verify.title": "검증 루프",
@@ -31,12 +33,17 @@ const I18N = {
     "download.kind.full": "k13d (풀 버전)", "download.kind.trivy": "k13d + Trivy 보안 스캔",
     "download.kind.plugin": "kubectl 플러그인", "download.kind.checksums": "체크섬",
     "download.myOs": "내 OS",
-    "footer.releases": "릴리스"
+    "install.title": "설치",
+    "closing.title": "AI에게 클러스터를 맡기되, 통제는 사람에게",
+    "closing.sub": "k13d를 설치하고 승인 게이트부터 켜보세요.",
+    "footer.desc": "AI 에이전트를 위한 안전한 Kubernetes 운영 콘솔. MIT License.",
+    "footer.project": "프로젝트", "footer.releases": "릴리스"
   },
   en: {
     "nav.features": "Features", "nav.download": "Download", "nav.docs": "Docs",
     "hero.badge": "Open source · MIT",
-    "hero.title": "The safe Kubernetes operations console for AI agents",
+    "hero.title": "The <span class=\"hl\">safe Kubernetes</span> operations console for AI agents",
+    "hero.meta": "MIT License · Single binary · macOS / Linux / Windows",
     "hero.sub": "Whichever AI you use, every change to your cluster goes through k13d's approval gate.",
     "hero.download": "Download", "hero.github": "View on GitHub", "hero.copy": "Copy", "hero.copied": "Copied",
     "preview.title": "Today's Cluster", "preview.anomalies": "Anomalies", "preview.pending": "Pending approvals",
@@ -44,10 +51,11 @@ const I18N = {
     "preview.reason": "Evidence: 3 payments-api pods in CrashLoopBackOff, 18% error rate since the last deploy",
     "preview.approve": "Approve", "preview.reject": "Reject",
     "preview.approved": "Running… verified ✓", "preview.rejected": "Rejected — reason sent to the agent",
-    "preview.timeline": "Recent AI actions",
+    "preview.timeline": "Recent AI actions", "preview.topology": "Topology",
+    "preview.side.resources": "Resources", "preview.side.topology": "Topology", "preview.side.policy": "Policy", "preview.side.audit": "Audit log",
     "preview.t1": "Fetched logs", "preview.t2": "Analyzed events", "preview.t3": "Proposed restart", "preview.t3sub": "Awaiting approval",
     "preview.t3done": "Restart approved & verified",
-    "features.title": "Core features",
+    "features.title": "Core features", "features.sub": "Three safeguards for when AI changes your cluster",
     "features.gate.title": "Approval Gate",
     "features.gate.body": "Change requests from AI agents pass a policy check first; risky operations run only after a human approves them.",
     "features.verify.title": "Verification Loop",
@@ -62,7 +70,11 @@ const I18N = {
     "download.kind.full": "k13d (full)", "download.kind.trivy": "k13d + Trivy scan",
     "download.kind.plugin": "kubectl plugin", "download.kind.checksums": "Checksums",
     "download.myOs": "Your OS",
-    "footer.releases": "Releases"
+    "install.title": "Install",
+    "closing.title": "Let AI run the cluster. Keep humans in control.",
+    "closing.sub": "Install k13d and turn on the approval gate first.",
+    "footer.desc": "The safe Kubernetes operations console for AI agents. MIT License.",
+    "footer.project": "Project", "footer.releases": "Releases"
   }
 };
 
@@ -78,6 +90,9 @@ function applyLang(next) {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    el.innerHTML = t(el.getAttribute("data-i18n-html"));
   });
   document.getElementById("lang-ko").classList.toggle("active", lang === "ko");
   document.getElementById("lang-en").classList.toggle("active", lang === "en");
@@ -104,6 +119,7 @@ function finishDemo(approved) {
   status.textContent = approved ? t("preview.approved") : t("preview.rejected");
   status.style.color = approved ? "var(--ok)" : "var(--danger)";
   document.getElementById("pending-count").textContent = "0";
+  document.getElementById("sidebar-pending").textContent = "0";
   if (approved) {
     const items = document.querySelectorAll("#timeline li");
     const last = items[items.length - 1];
