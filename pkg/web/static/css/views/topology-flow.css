@@ -1,0 +1,79 @@
+/* Topology flow controls (#153) — #149 tokens only */
+.topology-flow-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.topology-flow-controls button {
+    padding: 6px 10px;
+    border-radius: var(--radius-md, 6px);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: var(--font-size-sm, 12px);
+}
+.topology-flow-controls button.active {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.topology-flow-metrics {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm, 12px);
+    white-space: nowrap;
+}
+.topology-flow-metrics.has-abnormal {
+    color: var(--status-danger);
+}
+/* Fullscreen: native + overlay fallback */
+#topology-container:fullscreen {
+    background: var(--bg-primary);
+    padding: 12px;
+}
+#topology-container:fullscreen #topology-graph {
+    flex: 1;
+    min-height: 0;
+}
+#topology-container.topology-overlay-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: var(--bg-primary);
+    padding: 12px;
+    display: flex !important;
+    flex-direction: column;
+}
+#topology-container.topology-overlay-fullscreen #topology-graph {
+    flex: 1;
+    min-height: 0;
+}
+/* Narrow screens: do not shrink the diagram into illegibility.
+   Stack toolbar/detail vertically and keep the graph at readable size. */
+@media (max-width: 760px) {
+    #topology-container {
+        flex-direction: column;
+        overflow-y: auto;
+    }
+    #topology-toolbar {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    #topology-graph {
+        min-height: 70vh;
+        flex: none;
+    }
+    #topology-detail {
+        position: static;
+        width: auto;
+        max-height: none;
+    }
+    .topology-legend {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .topology-flow-controls button {
+        transition: none;
+    }
+}

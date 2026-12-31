@@ -21,6 +21,7 @@ var CSSFiles = []string{
 	"css/views/responsive.css",
 	"css/animations.css",
 	"css/views/cluster-visualizer.css",
+	"css/views/topology-flow.css",
 }
 
 // JSFiles defines the bundle order for JavaScript assets under pkg/web/static.
@@ -43,6 +44,7 @@ var JSFiles = []string{
 	"js/features/settings.js",
 	"js/features/notifications.js",
 	"js/features/insights.js",
+	"js/features/topology-flow.js",
 	"js/features/workspace.js",
 	"js/features/custom-views/cluster-visualizer.js",
 	"js/bootstrap.js",
