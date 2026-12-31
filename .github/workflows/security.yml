@@ -6,12 +6,17 @@ on:
       - main
       - dev
       - dev-v1.2
-      - 'feat/**'
-      - 'feature/**'
-      - 'fix/**'
-  pull_request:
-    branches: [main, dev, dev-v1.2]
+    paths-ignore:
+      - 'site/**'
+      - 'docs/**'
+      - '**.md'
+  schedule:
+    - cron: '0 3 * * 1'
   merge_group:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
