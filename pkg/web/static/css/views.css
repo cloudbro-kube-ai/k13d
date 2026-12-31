@@ -24,12 +24,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background:
-                radial-gradient(circle at 20% 20%, rgba(124, 144, 255, 0.55) 0%, transparent 45%),
-                radial-gradient(circle at 80% 30%, rgba(187, 154, 247, 0.50) 0%, transparent 45%),
-                radial-gradient(circle at 30% 80%, rgba(76, 201, 240, 0.45) 0%, transparent 45%),
-                radial-gradient(circle at 75% 78%, rgba(129, 140, 248, 0.45) 0%, transparent 45%),
-                linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 50%, var(--bg-tertiary) 100%);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
             padding: 48px;
             position: relative;
             overflow: hidden;
@@ -273,7 +269,7 @@
         .login-box input:focus {
             outline: none;
             border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.15);
+            box-shadow: 0 0 0 3px var(--bg-hover);
             background: var(--surface-input-solid);
         }
 
@@ -284,10 +280,10 @@
         .login-box button.login-btn {
             width: 100%;
             padding: 14px;
-            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-purple) 100%);
-            color: #ffffff;
-            border: none;
-            border-radius: 8px;
+            background: var(--accent);
+            color: var(--text-on-accent);
+            border: 1px solid var(--accent);
+            border-radius: var(--radius-md);
             cursor: pointer;
             font-family: inherit;
             font-weight: 600;
@@ -296,13 +292,12 @@
         }
 
         .login-box button.login-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(122, 162, 247, 0.3);
+            filter: brightness(1.08);
         }
 
         .login-box button.login-btn:focus {
             outline: none;
-            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.3), 0 10px 30px rgba(122, 162, 247, 0.3);
+            box-shadow: 0 0 0 3px var(--bg-hover);
         }
 
         .login-box button.login-btn:active {
@@ -310,14 +305,14 @@
         }
 
         .login-error {
-            color: var(--accent-red);
+            color: var(--status-danger);
             text-align: center;
             margin-bottom: 16px;
-            font-size: 13px;
+            font-size: var(--font-size-md);
             padding: 10px;
-            background: rgba(247, 118, 142, 0.1);
-            border-radius: 8px;
-            border: 1px solid rgba(247, 118, 142, 0.2);
+            background: var(--prod-warning-bg);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--status-danger);
         }
 
         .login-error:empty {
@@ -389,23 +384,23 @@
             text-align: center;
             margin-bottom: 20px;
             padding: 10px 16px;
-            border-radius: 10px;
-            font-size: 12px;
+            border-radius: var(--radius-md);
+            font-size: var(--font-size-sm);
             display: none;
         }
 
         .auth-mode-indicator.token-mode {
             display: block;
-            background: rgba(158, 206, 106, 0.1);
-            border: 1px solid rgba(158, 206, 106, 0.2);
-            color: var(--accent-green);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--status-ok);
         }
 
         .auth-mode-indicator.local-mode {
             display: block;
-            background: rgba(122, 162, 247, 0.1);
-            border: 1px solid rgba(122, 162, 247, 0.2);
-            color: var(--accent-blue);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--accent);
         }
 
         /* Token Help Box - Collapsible */
@@ -553,6 +548,75 @@
 
         .login-version strong {
             color: var(--accent-cyan);
+        }
+
+        /* #156: context selection, terminal hint, SSO preview */
+        .login-context {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .login-context label {
+            display: block;
+            font-size: var(--font-size-sm);
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .login-context select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            background: var(--surface-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: var(--font-size-md);
+        }
+        .login-context select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--bg-hover);
+        }
+        .login-context-warning {
+            margin-top: 8px;
+            padding: 8px 10px;
+            font-size: var(--font-size-sm);
+            color: var(--prod-warning);
+            background: var(--prod-warning-bg);
+            border: 1px solid var(--prod-warning);
+            border-radius: var(--radius-md);
+        }
+        .login-terminal-hint {
+            margin-top: 6px;
+            font-size: var(--font-size-xs);
+            color: var(--text-muted);
+        }
+        .login-sso-preview {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+        .login-sso-label {
+            font-size: var(--font-size-xs);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .preview-badge {
+            font-size: var(--font-size-xs);
+            color: var(--status-warn);
+            border: 1px solid var(--status-warn);
+            border-radius: var(--radius-sm);
+            padding: 2px 8px;
+        }
+        @media (max-width: 768px) {
+            .login-container { flex-direction: column; }
+            .login-left { padding: 24px 16px; }
+            .login-features { display: none; }
+            .login-right { padding: 24px 16px; }
+            .login-box { max-width: 100%; }
         }
 
         /* Main App Container */

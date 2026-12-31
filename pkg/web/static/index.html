@@ -108,7 +108,18 @@
                 <!-- Auth Mode Indicator -->
                 <div id="auth-mode-indicator" class="auth-mode-indicator"></div>
 
-                <div class="login-error" id="login-error"></div>
+                <!-- Cluster context selection (#156): populated from the
+                     previous session cache; applied right after login
+                     because /api/contexts requires authentication. -->
+                <div class="login-context" id="login-context" hidden>
+                    <label for="login-context-select">Cluster Context</label>
+                    <select id="login-context-select" onchange="onLoginContextChange(this.value)"></select>
+                    <div class="login-context-warning" id="login-context-warning" hidden>
+                        ⚠ Production context — changes affect the live cluster.
+                    </div>
+                </div>
+
+                <div class="login-error" id="login-error" role="alert" aria-live="polite"></div>
 
                 <!-- Token Login Form (for token mode) -->
                 <div id="token-login-form" class="login-form">
@@ -158,6 +169,7 @@
                     <div class="local-login-hint">
                         <div style="margin-bottom: 8px;"><i data-lucide="user" style="width:16px;height:16px;vertical-align:middle"></i> <span data-i18n="login_local_hint">로컬 계정으로 로그인하세요</span></div>
                         <div style="font-size: 11px; color: var(--text-muted);"><span data-i18n="login_local_sub_hint">Ask your administrator for credentials</span></div>
+                        <div class="login-terminal-hint">First run? A temporary password is printed in the terminal where k13d started.</div>
                     </div>
                     <label for="login-username" class="sr-only">Username</label>
                     <input type="text" id="login-username" placeholder="Username" aria-label="Username"
@@ -166,6 +178,13 @@
                     <input type="password" id="login-password" placeholder="Password" aria-label="Password"
                         autocomplete="current-password" onkeydown="handlePasswordKeydown(event)">
                     <button class="login-btn" onclick="login()">Sign In</button>
+                </div>
+
+                <!-- SSO providers are Preview (#156) -->
+                <div class="login-sso-preview">
+                    <span class="login-sso-label">SSO</span>
+                    <span class="preview-badge">OIDC · Preview</span>
+                    <span class="preview-badge">LDAP · Preview</span>
                 </div>
 
                 <!-- Footer -->
@@ -1940,8 +1959,8 @@
                             <select id="auth-mode" onchange="onAuthModeChange(this.value)">
                                 <option value="local">Local (Username/Password)</option>
                                 <option value="token">Kubernetes Token</option>
-                                <option value="oidc">OIDC/OAuth SSO</option>
-                                <option value="ldap">LDAP/Active Directory</option>
+                                <option value="oidc">OIDC/OAuth SSO (Preview)</option>
+                                <option value="ldap">LDAP/Active Directory (Preview)</option>
                             </select>
                         </div>
                         <div class="settings-row">

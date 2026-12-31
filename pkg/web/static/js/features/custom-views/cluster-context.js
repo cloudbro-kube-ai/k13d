@@ -10,6 +10,14 @@ async function loadClusterContexts() {
         const nameEl = document.getElementById('cluster-name');
         if (!list || !data) return;
 
+        // #156: cache for the login-screen context selector
+        try {
+            localStorage.setItem('k13d_contexts_cache', JSON.stringify({
+                contexts: (data.contexts || []).map(c => ({ name: c.name, cluster: c.cluster || '' })),
+                currentContext: data.currentContext || ''
+            }));
+        } catch (e) { /* ignore */ }
+
         const previousContext = currentClusterContext;
         if (data.currentContext) {
             nameEl.textContent = data.currentContext;
