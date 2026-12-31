@@ -30,7 +30,7 @@ require (
 	k8s.io/kubectl v0.37.1
 	k8s.io/metrics v0.37.1
 	modernc.org/sqlite v1.46.1
-	mvdan.cc/sh/v3 v3.13.0
+	mvdan.cc/sh/v3 v3.15.0
 	sigs.k8s.io/yaml v1.6.0
 )
 
