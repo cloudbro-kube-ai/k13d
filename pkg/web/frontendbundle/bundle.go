@@ -18,7 +18,6 @@ var CSSFiles = []string{
 	"css/views/overview.css",
 	"css/views/custom-views.css",
 	"css/views/settings.css",
-	"css/views/theme-light.css",
 	"css/views/responsive.css",
 	"css/animations.css",
 	"css/views/cluster-visualizer.css",

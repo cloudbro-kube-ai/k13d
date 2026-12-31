@@ -29,7 +29,7 @@
                 radial-gradient(circle at 80% 30%, rgba(187, 154, 247, 0.50) 0%, transparent 45%),
                 radial-gradient(circle at 30% 80%, rgba(76, 201, 240, 0.45) 0%, transparent 45%),
                 radial-gradient(circle at 75% 78%, rgba(129, 140, 248, 0.45) 0%, transparent 45%),
-                linear-gradient(135deg, #1b1f3b 0%, #2a2d52 50%, #3a2a5e 100%);
+                linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 50%, var(--bg-tertiary) 100%);
             padding: 48px;
             position: relative;
             overflow: hidden;
@@ -187,17 +187,17 @@
             white-space: nowrap;
             /* Solid chip ensures legibility over any gradient background */
             background: #ffffff;
-            color: #1f2937;
+            color: var(--bg-tertiary);
             border: 1px solid rgba(255, 255, 255, 0.9);
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
         }
 
         .login-team .team-cloud {
-            color: #2563eb;
+            color: var(--accent);
         }
 
         .login-team .team-kubeai {
-            color: #7c3aed;
+            color: var(--accent-purple);
         }
 
         .login-team .team-divider {
@@ -2019,7 +2019,7 @@
 
         .ai-mode-btn.active {
             background: var(--accent-blue);
-            color: #1a1b26;
+            color: var(--bg-primary);
             font-weight: 600;
         }
 
@@ -2058,9 +2058,9 @@
         .search-result-kind.secret { background: var(--accent-red); }
         .search-result-kind.node { background: var(--accent-cyan); color: var(--text-on-accent); }
         .search-result-kind.namespace { background: var(--text-secondary); }
-        .search-result-kind.statefulset { background: #f7768e; }
-        .search-result-kind.daemonset { background: #ff9e64; color: var(--text-on-accent); }
-        .search-result-kind.ingress { background: #9ece6a; color: var(--text-on-accent); }
+        .search-result-kind.statefulset { background: var(--status-danger); }
+        .search-result-kind.daemonset { background: var(--status-warn); color: var(--text-on-accent); }
+        .search-result-kind.ingress { background: var(--status-ok); color: var(--text-on-accent); }
 
         .search-result-info {
             flex: 1;
@@ -3395,14 +3395,14 @@
             flex-shrink: 0;
         }
 
-        .log-pod-0 .log-pod-tag { background: rgba(122, 162, 247, 0.3); color: #7aa2f7; }
-        .log-pod-1 .log-pod-tag { background: rgba(158, 206, 106, 0.3); color: #9ece6a; }
-        .log-pod-2 .log-pod-tag { background: rgba(224, 175, 104, 0.3); color: #e0af68; }
-        .log-pod-3 .log-pod-tag { background: rgba(187, 154, 247, 0.3); color: #bb9af7; }
-        .log-pod-4 .log-pod-tag { background: rgba(125, 207, 255, 0.3); color: #7dcfff; }
-        .log-pod-5 .log-pod-tag { background: rgba(247, 118, 142, 0.3); color: #f7768e; }
-        .log-pod-6 .log-pod-tag { background: rgba(115, 218, 202, 0.3); color: #73daca; }
-        .log-pod-7 .log-pod-tag { background: rgba(255, 158, 100, 0.3); color: #ff9e64; }
+        .log-pod-0 .log-pod-tag { background: rgba(122, 162, 247, 0.3); color: var(--accent); }
+        .log-pod-1 .log-pod-tag { background: rgba(158, 206, 106, 0.3); color: var(--status-ok); }
+        .log-pod-2 .log-pod-tag { background: rgba(224, 175, 104, 0.3); color: var(--status-warn); }
+        .log-pod-3 .log-pod-tag { background: rgba(187, 154, 247, 0.3); color: var(--accent-purple); }
+        .log-pod-4 .log-pod-tag { background: rgba(125, 207, 255, 0.3); color: var(--accent); }
+        .log-pod-5 .log-pod-tag { background: rgba(247, 118, 142, 0.3); color: var(--status-danger); }
+        .log-pod-6 .log-pod-tag { background: rgba(115, 218, 202, 0.3); color: var(--accent); }
+        .log-pod-7 .log-pod-tag { background: rgba(255, 158, 100, 0.3); color: var(--status-warn); }
 
         .log-pod-legend {
             display: flex;
@@ -3439,14 +3439,14 @@
             border-radius: 50%;
         }
 
-        .log-pod-0 .log-pod-legend-dot, .legend-pod-0 { background: #7aa2f7; }
-        .log-pod-1 .log-pod-legend-dot, .legend-pod-1 { background: #9ece6a; }
-        .log-pod-2 .log-pod-legend-dot, .legend-pod-2 { background: #e0af68; }
-        .log-pod-3 .log-pod-legend-dot, .legend-pod-3 { background: #bb9af7; }
-        .log-pod-4 .log-pod-legend-dot, .legend-pod-4 { background: #7dcfff; }
-        .log-pod-5 .log-pod-legend-dot, .legend-pod-5 { background: #f7768e; }
-        .log-pod-6 .log-pod-legend-dot, .legend-pod-6 { background: #73daca; }
-        .log-pod-7 .log-pod-legend-dot, .legend-pod-7 { background: #ff9e64; }
+        .log-pod-0 .log-pod-legend-dot, .legend-pod-0 { background: var(--accent); }
+        .log-pod-1 .log-pod-legend-dot, .legend-pod-1 { background: var(--status-ok); }
+        .log-pod-2 .log-pod-legend-dot, .legend-pod-2 { background: var(--status-warn); }
+        .log-pod-3 .log-pod-legend-dot, .legend-pod-3 { background: var(--accent-purple); }
+        .log-pod-4 .log-pod-legend-dot, .legend-pod-4 { background: var(--accent); }
+        .log-pod-5 .log-pod-legend-dot, .legend-pod-5 { background: var(--status-danger); }
+        .log-pod-6 .log-pod-legend-dot, .legend-pod-6 { background: var(--accent); }
+        .log-pod-7 .log-pod-legend-dot, .legend-pod-7 { background: var(--status-warn); }
 
         .log-search {
             padding: 8px 16px;
@@ -3918,7 +3918,7 @@
         }
 
         .usage-bar .fill.cpu { background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue)); }
-        .usage-bar .fill.memory { background: linear-gradient(90deg, var(--accent-purple), #e879f9); }
+        .usage-bar .fill.memory { background: linear-gradient(90deg, var(--accent-purple), var(--accent-purple)); }
         .usage-bar .fill.high { background: linear-gradient(90deg, var(--accent-yellow), var(--accent-red)); }
 
         /* Prometheus Status Indicator */
@@ -4459,7 +4459,7 @@
         }
 
         .yaml-editor-btn.primary:hover {
-            background: #8bc65a;
+            background: var(--status-ok);
         }
 
         .yaml-editor-btn.secondary {
@@ -4477,7 +4477,7 @@
         }
 
         .yaml-editor-btn.danger:hover {
-            background: #e5677a;
+            background: var(--status-danger);
         }
 
         .yaml-editor-body {

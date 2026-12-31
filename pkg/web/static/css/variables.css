@@ -1,78 +1,80 @@
 /**
- * k13d CSS Variables
- * Light theme: Clean, professional (default)
- * Dark themes: Tokyo Night, Production, Staging, Development
- *
- * Theme is controlled by [data-theme="..."] on <html>.
- * Default (no attribute) = light theme.
- * System preference respected via prefers-color-scheme.
+ * k13d Design Tokens (#149)
+ * Two themes only: light (default) and dark.
+ * Production context is shown via --prod-warning tokens
+ * (border/badge), not by tinting the whole background.
+ * Theme is controlled by [data-theme="light"|"dark"] on <html>.
  */
 
-:root {
-    /* Typography */
+:root, [data-theme="light"] {
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'SF Mono', 'Monaco', 'Consolas', 'Liberation Mono', monospace;
     --font-weight-normal: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
+    --font-size-xs: 11px;
+    --font-size-sm: 12px;
+    --font-size-md: 13px;
+    --font-size-lg: 16px;
 
-    /* Colors - Tokyo Night Light Theme (default)
-     * Based on the official Tokyo Night Light VS Code palette
-     * Cool, muted tones with navy/slate text and warm gray backgrounds */
-    --bg-primary: #d5d6db;
-    --bg-secondary: #e9e9ec;
-    --bg-tertiary: #c4c5ca;
-    --text-primary: #343b58;
-    --text-secondary: #565a6e;
-    --accent-blue: #34548a;
-    --accent-green: #485e30;
-    --accent-red: #8c4351;
-    --accent-yellow: #8f5e15;
-    --accent-purple: #5a4a78;
-    --accent-cyan: #166775;
-    --bg-hover: rgba(52, 84, 138, 0.1);
-    --text-muted: #9699a3;
-    --border-color: #b4b5b9;
-
-    /* Surface/Glass backgrounds */
-    --bg-deep: #cbccd1;
-    --surface-primary: rgba(233, 233, 236, 0.95);
-    --surface-secondary: rgba(213, 214, 219, 0.95);
-    --surface-tertiary: rgba(196, 197, 202, 0.7);
-    --surface-input: rgba(233, 233, 236, 0.8);
-    --surface-input-solid: #e9e9ec;
-    --surface-elevated: rgba(196, 197, 202, 0.8);
-    --surface-code: rgba(196, 197, 202, 0.5);
+    --bg-primary: #ffffff;
+    --bg-secondary: #f6f8fa;
+    --bg-tertiary: #eaeef2;
+    --bg-deep: #eaeef2;
+    --text-primary: #1f2328;
+    --text-secondary: #59636e;
+    --text-muted: #818c98;
+    --border-color: #d0d7de;
+    --bg-hover: rgba(9, 105, 218, 0.08);
     --text-on-accent: #ffffff;
 
-    /* Spacing */
+    /* Single accent + status colors. Legacy accent names are
+       kept as aliases so existing var() usages keep working. */
+    --accent: #0969da;
+    --accent-blue: var(--accent);
+    --accent-cyan: var(--accent);
+    --accent-purple: var(--text-secondary);
+    --status-ok: #1a7f37;
+    --status-warn: #9a6700;
+    --status-danger: #d1242f;
+    --accent-green: var(--status-ok);
+    --accent-yellow: var(--status-warn);
+    --accent-red: var(--status-danger);
+    --prod-warning: var(--status-danger);
+    --prod-warning-bg: rgba(209, 36, 47, 0.08);
+
+    --surface-primary: rgba(255, 255, 255, 0.95);
+    --surface-secondary: rgba(246, 248, 250, 0.95);
+    --surface-tertiary: rgba(234, 238, 242, 0.7);
+    --surface-input: rgba(255, 255, 255, 0.8);
+    --surface-input-solid: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-code: rgba(234, 238, 242, 0.5);
+
     --spacing-xs: 4px;
     --spacing-sm: 8px;
     --spacing-md: 16px;
     --spacing-lg: 24px;
     --spacing-xl: 32px;
 
-    /* Border Radius */
     --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 20px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 8px;
 
-    /* Transitions */
     --transition-fast: 0.15s ease;
     --transition-normal: 0.3s ease;
     --transition-slow: 0.5s ease;
 
-    /* Shadows - soft, cool-tinted for Tokyo Night Light */
-    --shadow-sm: 0 1px 3px rgba(52, 59, 88, 0.1);
-    --shadow-md: 0 4px 8px rgba(52, 59, 88, 0.1);
-    --shadow-lg: 0 10px 20px rgba(52, 59, 88, 0.12);
-    --shadow-glow-blue: 0 0 15px rgba(52, 84, 138, 0.2);
-    --shadow-glow-purple: 0 0 15px rgba(90, 74, 120, 0.2);
-    --shadow-glow-green: 0 0 15px rgba(72, 94, 48, 0.2);
+    /* Border-first: shadows are minimal, glow removed. */
+    --shadow-sm: 0 1px 2px rgba(31, 35, 40, 0.08);
+    --shadow-md: 0 2px 6px rgba(31, 35, 40, 0.10);
+    --shadow-lg: 0 8px 24px rgba(31, 35, 40, 0.12);
+    --shadow-glow-blue: none;
+    --shadow-glow-purple: none;
+    --shadow-glow-green: none;
 
-    /* Z-index layers */
     --z-base: 1;
     --z-dropdown: 100;
     --z-modal: 1000;
@@ -80,256 +82,70 @@
     --z-tooltip: 3000;
 }
 
-/* Tokyo Night Theme — improved contrast (WCAG AA compliant)
- * Backgrounds lifted slightly, text brightened for readability.
- * Inspired by Grafana/Lens/Rancher dark palette conventions. */
-[data-theme="tokyo-night"] {
-    --bg-primary: #1e2030;
-    --bg-secondary: #282d42;
-    --bg-tertiary: #4a5272;
-    --text-primary: #d5ddf8;
-    --text-secondary: #b8c0de;
-    --accent-blue: #7aa2f7;
-    --accent-green: #9ece6a;
-    --accent-red: #f7768e;
-    --accent-yellow: #e0af68;
-    --accent-purple: #bb9af7;
-    --accent-cyan: #7dcfff;
-    --bg-hover: rgba(122, 162, 247, 0.12);
-    --text-muted: #9098be;
-    --border-color: #4f5680;
+[data-theme="dark"] {
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #1c222c;
+    --bg-deep: #010409;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --text-muted: #6e7681;
+    --border-color: #30363d;
+    --bg-hover: rgba(56, 189, 248, 0.10);
+    --text-on-accent: #0d1117;
 
-    --bg-deep: #161722;
-    --surface-primary: rgba(40, 45, 66, 0.95);
-    --surface-secondary: rgba(30, 32, 48, 0.9);
-    --surface-tertiary: rgba(74, 82, 114, 0.65);
-    --surface-input: rgba(30, 32, 48, 0.8);
-    --surface-input-solid: rgba(30, 32, 48, 1);
-    --surface-elevated: rgba(74, 82, 114, 0.8);
+    --accent: #38bdf8;
+    --status-ok: #3fb950;
+    --status-warn: #d29922;
+    --status-danger: #f85149;
+    --prod-warning-bg: rgba(248, 81, 73, 0.12);
+
+    --surface-primary: rgba(22, 27, 34, 0.95);
+    --surface-secondary: rgba(13, 17, 23, 0.9);
+    --surface-tertiary: rgba(28, 34, 44, 0.7);
+    --surface-input: rgba(13, 17, 23, 0.8);
+    --surface-input-solid: #0d1117;
+    --surface-elevated: #1c222c;
     --surface-code: rgba(0, 0, 0, 0.25);
-    --text-on-accent: #1e2030;
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
-    --shadow-glow-blue: 0 0 20px rgba(122, 162, 247, 0.3);
-    --shadow-glow-purple: 0 0 20px rgba(187, 154, 247, 0.3);
-    --shadow-glow-green: 0 0 20px rgba(158, 206, 106, 0.3);
+    --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
-/* Production Theme (Red accent - warns you're in production) */
-[data-theme="production"] {
-    --bg-primary: #211a1c;
-    --bg-secondary: #2f2427;
-    --bg-tertiary: #54363c;
-    --text-primary: #f0dce0;
-    --text-secondary: #c8a8ae;
-    --accent-blue: #7aa2f7;
-    --accent-green: #9ece6a;
-    --accent-red: #ff6b81;
-    --accent-yellow: #e0af68;
-    --accent-purple: #bb9af7;
-    --accent-cyan: #7dcfff;
-    --bg-hover: rgba(255, 107, 129, 0.12);
-    --text-muted: #a58890;
-    --border-color: #644046;
-
-    --bg-deep: #1a1416;
-    --surface-primary: rgba(47, 36, 39, 0.95);
-    --surface-secondary: rgba(33, 26, 28, 0.9);
-    --surface-tertiary: rgba(84, 54, 60, 0.65);
-    --surface-input: rgba(33, 26, 28, 0.8);
-    --surface-input-solid: rgba(33, 26, 28, 1);
-    --surface-elevated: rgba(84, 54, 60, 0.8);
-    --surface-code: rgba(0, 0, 0, 0.25);
-    --text-on-accent: #211a1c;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
-    --shadow-glow-blue: 0 0 20px rgba(122, 162, 247, 0.3);
-    --shadow-glow-purple: 0 0 20px rgba(187, 154, 247, 0.3);
-    --shadow-glow-green: 0 0 20px rgba(158, 206, 106, 0.3);
-}
-
-/* Staging Theme (Yellow accent) */
-[data-theme="staging"] {
-    --bg-primary: #21201a;
-    --bg-secondary: #302e25;
-    --bg-tertiary: #544f38;
-    --text-primary: #f0e8d8;
-    --text-secondary: #c8c0a8;
-    --accent-blue: #7aa2f7;
-    --accent-green: #9ece6a;
-    --accent-red: #f7768e;
-    --accent-yellow: #ffb86c;
-    --accent-purple: #bb9af7;
-    --accent-cyan: #7dcfff;
-    --bg-hover: rgba(255, 184, 108, 0.12);
-    --text-muted: #a59e78;
-    --border-color: #645c38;
-
-    --bg-deep: #1a1916;
-    --surface-primary: rgba(48, 46, 37, 0.95);
-    --surface-secondary: rgba(33, 32, 26, 0.9);
-    --surface-tertiary: rgba(84, 79, 56, 0.65);
-    --surface-input: rgba(33, 32, 26, 0.8);
-    --surface-input-solid: rgba(33, 32, 26, 1);
-    --surface-elevated: rgba(84, 79, 56, 0.8);
-    --surface-code: rgba(0, 0, 0, 0.25);
-    --text-on-accent: #21201a;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
-    --shadow-glow-blue: 0 0 20px rgba(122, 162, 247, 0.3);
-    --shadow-glow-purple: 0 0 20px rgba(187, 154, 247, 0.3);
-    --shadow-glow-green: 0 0 20px rgba(158, 206, 106, 0.3);
-}
-
-/* Development Theme (Green accent) */
-[data-theme="dev"] {
-    --bg-primary: #1c211c;
-    --bg-secondary: #253025;
-    --bg-tertiary: #385438;
-    --text-primary: #d8f0d8;
-    --text-secondary: #a8c8a8;
-    --accent-blue: #7aa2f7;
-    --accent-green: #73daca;
-    --accent-red: #f7768e;
-    --accent-yellow: #e0af68;
-    --accent-purple: #bb9af7;
-    --accent-cyan: #7dcfff;
-    --bg-hover: rgba(115, 218, 202, 0.12);
-    --text-muted: #85a585;
-    --border-color: #3e643e;
-
-    --bg-deep: #161a16;
-    --surface-primary: rgba(37, 48, 37, 0.95);
-    --surface-secondary: rgba(28, 33, 28, 0.9);
-    --surface-tertiary: rgba(56, 84, 56, 0.65);
-    --surface-input: rgba(28, 33, 28, 0.8);
-    --surface-input-solid: rgba(28, 33, 28, 1);
-    --surface-elevated: rgba(56, 84, 56, 0.8);
-    --surface-code: rgba(0, 0, 0, 0.25);
-    --text-on-accent: #1c211c;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
-    --shadow-glow-blue: 0 0 20px rgba(122, 162, 247, 0.3);
-    --shadow-glow-purple: 0 0 20px rgba(187, 154, 247, 0.3);
-    --shadow-glow-green: 0 0 20px rgba(158, 206, 106, 0.3);
-}
-
-/* Auto-detect system preference when no explicit theme is set */
+/* System preference when no explicit theme is set */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
-        --bg-primary: #1e2030;
-        --bg-secondary: #282d42;
-        --bg-tertiary: #4a5272;
-        --text-primary: #d5ddf8;
-        --text-secondary: #b8c0de;
-        --accent-blue: #7aa2f7;
-        --accent-green: #9ece6a;
-        --accent-red: #f7768e;
-        --accent-yellow: #e0af68;
-        --accent-purple: #bb9af7;
-        --accent-cyan: #7dcfff;
-        --bg-hover: rgba(122, 162, 247, 0.12);
-        --text-muted: #9098be;
-        --border-color: #4f5680;
-
-        --bg-deep: #161722;
-        --surface-primary: rgba(40, 45, 66, 0.95);
-        --surface-secondary: rgba(30, 32, 48, 0.9);
-        --surface-tertiary: rgba(74, 82, 114, 0.65);
-        --surface-input: rgba(30, 32, 48, 0.8);
-        --surface-input-solid: rgba(30, 32, 48, 1);
-        --surface-elevated: rgba(74, 82, 114, 0.8);
+        --bg-primary: #0d1117;
+        --bg-secondary: #161b22;
+        --bg-tertiary: #1c222c;
+        --bg-deep: #010409;
+        --text-primary: #e6edf3;
+        --text-secondary: #8b949e;
+        --text-muted: #6e7681;
+        --border-color: #30363d;
+        --bg-hover: rgba(56, 189, 248, 0.10);
+        --text-on-accent: #0d1117;
+        --accent: #38bdf8;
+        --status-ok: #3fb950;
+        --status-warn: #d29922;
+        --status-danger: #f85149;
+        --prod-warning-bg: rgba(248, 81, 73, 0.12);
+        --surface-primary: rgba(22, 27, 34, 0.95);
+        --surface-secondary: rgba(13, 17, 23, 0.9);
+        --surface-tertiary: rgba(28, 34, 44, 0.7);
+        --surface-input: rgba(13, 17, 23, 0.8);
+        --surface-input-solid: #0d1117;
+        --surface-elevated: #1c222c;
         --surface-code: rgba(0, 0, 0, 0.25);
-        --text-on-accent: #1e2030;
-
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-        --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-        --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
-        --shadow-glow-blue: 0 0 20px rgba(122, 162, 247, 0.3);
-        --shadow-glow-purple: 0 0 20px rgba(187, 154, 247, 0.3);
-        --shadow-glow-green: 0 0 20px rgba(158, 206, 106, 0.3);
-}
+        --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
 }
 
-/* ==========================================
- * Ollama Theme - Minimalist Paper White
- * Pure Black accents and Pill Geometry
- * ========================================== */
-[data-theme="ollama"] {
-    /* 1. Core Surfaces (Paper-White) */
-    --bg-primary: #ffffff;
-    --bg-secondary: #fafafa;
-    --bg-tertiary: #f5f5f5;
-    --bg-deep: #f0f0f0;
-
-    /* 2. Typography & Contrast (Pure Black / Charcoal / Muted) */
-    --text-primary: #000000;
-    --text-secondary: #525252;
-    --text-muted: #a3a3a3;
-
-    /* 3. Monochrome Accents */
-    --accent-blue: #000000;
-    --accent-purple: #171717;
-    --accent-cyan: #737373;
-
-    /* 4. Terminal Semantic Colors (Ollama traffic lights) */
-    --accent-red: #ff5f56;
-    --accent-yellow: #ffbd2e;
-    --accent-green: #059669;
-
-    /* 5. Utility & Borders */
-    --border-color: #e5e5e5;
-    --bg-hover: rgba(0, 0, 0, 0.04);
-    --text-on-accent: #ffffff;
-
-    /* 6. Layout Adjustments (Flattens shadows) */
-    --shadow-sm: none;
-    --shadow-md: none;
-    --shadow-lg: none;
-    --shadow-glow-blue: none;
-    --shadow-glow-purple: none;
-    --shadow-glow-green: none;
-
-    /* 7. Border Radius Overrides */
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 12px;
+/* Production context warning: border + badge, not full tint */
+.prod-context-warning {
+    border: 1px solid var(--prod-warning) !important;
+    background: var(--prod-warning-bg);
 }
-
-/* Ollama layout overrides for flat cards */
-html[data-theme="ollama"] button,
-html[data-theme="ollama"] input,
-html[data-theme="ollama"] select,
-html[data-theme="ollama"] textarea,
-html[data-theme="ollama"] .overview-action-btn,
-html[data-theme="ollama"] .ai-input,
-html[data-theme="ollama"] .context-chip,
-html[data-theme="ollama"] .tab {
-    border-radius: 8px !important;
-}
-
-html[data-theme="ollama"] .modal,
-html[data-theme="ollama"] .overview-card,
-html[data-theme="ollama"] .ai-panel,
-html[data-theme="ollama"] .settings-row,
-html[data-theme="ollama"] .overview-section,
-html[data-theme="ollama"] .k8s-detail-panel,
-html[data-theme="ollama"] .chat-session-item {
-    border-radius: 12px !important;
-    box-shadow: none !important;
-    border: 1px solid var(--border-color) !important;
-}
-
-html[data-theme="ollama"] .resize-handle {
-    background: var(--border-color) !important;
-}
-
