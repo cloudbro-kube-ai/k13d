@@ -44,6 +44,7 @@ var JSFiles = []string{
 	"js/features/notifications.js",
 	"js/features/insights.js",
 	"js/features/workspace.js",
+	"js/features/experimental.js",
 	"js/features/custom-views/cluster-visualizer.js",
 	"js/bootstrap.js",
 }

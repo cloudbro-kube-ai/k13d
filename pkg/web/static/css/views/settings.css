@@ -272,3 +272,10 @@
         justify-content: center;
     }
 }
+
+/* Experimental features (#154): hidden unless enabled in Settings.
+   Items stay in the DOM; only visibility changes. */
+.menu-item[data-experimental] { display: none; }
+body.experimental-metrics .menu-item[data-experimental="metrics"],
+body.experimental-reports .menu-item[data-experimental="reports"],
+body.experimental-visualization .menu-item[data-experimental="visualization"] { display: flex; }
