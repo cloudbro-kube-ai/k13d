@@ -1,56 +1,116 @@
 /**
- * k13d Design Tokens (#149)
- * Two themes only: light (default) and dark.
- * Production context is shown via --prod-warning tokens
- * (border/badge), not by tinting the whole background.
- * Theme is controlled by [data-theme="light"|"dark"] on <html>.
+ * k13d Design Tokens — mockup palette (v1.2 UI refresh)
+ *
+ * Source of truth: full-screen mockup
+ * (~/workspace/user/files/k13d________________2.html).
+ * The mockup's primitive tokens (--bg, --panel, --text-2, ...) are
+ * exposed verbatim, and every legacy token name used by the existing
+ * CSS (--bg-primary, --accent-blue, --surface-*, ...) is mapped onto
+ * them, so existing var() usages pick up the mockup palette without
+ * touching those files. Component-level restyling lives in mockup.css
+ * (loaded last in the bundle).
+ *
+ * Two themes only: light and dark, controlled by
+ * [data-theme="light"|"dark"] on <html>. The mockup is dark-first;
+ * its light values are the mockup's own html[data-theme="light"] set.
+ * Production context is shown via --prod-warning (amber, matching the
+ * mockup PROD badge), not by tinting the whole background.
+ *
+ * NOTE: --font-sans/--font-mono only name Pretendard / JetBrains Mono.
+ * The webfonts themselves still need to be loaded (vendored for
+ * air-gapped installs, or a <link> in index.html); until then the
+ * system fallbacks below render.
  */
 
+/* ------------------------------------------------------------------ */
+/* Light (mockup light tokens) + shared scale + legacy mapping         */
+/* ------------------------------------------------------------------ */
 :root, [data-theme="light"] {
-    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-mono: 'SF Mono', 'Monaco', 'Consolas', 'Liberation Mono', monospace;
+    color-scheme: light;
+
+    /* Mockup primitives — light */
+    --bg: #f7f7f8;
+    --bg-2: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #f4f4f6;
+    --panel-3: #ececf0;
+    --border: #e3e4e8;
+    --border-strong: #cfd1d8;
+    --text: #17181c;
+    --text-2: #4c515c;
+    --text-3: #7c828e;
+    --accent: #4f5fe0;
+    --accent-hover: #4353cc;
+    --accent-dim: rgba(79, 95, 224, 0.10);
+    --green: #128a5c;
+    --amber: #b26f0d;
+    --red: #d33f3f;
+    --blue: #256fc4;
+    --code: #2c3a5e;
+    --radius: 8px;
+    --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Theme-specific derived values — light */
+    --overlay-bg: rgba(23, 24, 28, 0.40);
+    --selection-bg: rgba(79, 95, 224, 0.22);
+    --prod-warning-bg: rgba(178, 111, 13, 0.10);
+    --shadow-sm: 0 1px 2px rgba(23, 24, 28, 0.06);
+    --shadow-md: 0 4px 16px rgba(23, 24, 28, 0.10);
+    --shadow-lg: 0 12px 32px rgba(23, 24, 28, 0.14);
+
+    /* Typography (mockup: body 14px / 1.55) */
+    --font-sans: var(--sans);
+    --font-mono: var(--mono);
     --font-weight-normal: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
-    --font-size-xs: 11px;
-    --font-size-sm: 12px;
-    --font-size-md: 13px;
-    --font-size-lg: 16px;
+    --font-size-xs: 11.5px;
+    --font-size-sm: 12.5px;
+    --font-size-md: 13.5px;
+    --font-size-lg: 15px;
 
-    --bg-primary: #ffffff;
-    --bg-secondary: #f6f8fa;
-    --bg-tertiary: #eaeef2;
-    --bg-deep: #eaeef2;
-    --text-primary: #1f2328;
-    --text-secondary: #59636e;
-    --text-muted: #818c98;
-    --border-color: #d0d7de;
-    --bg-hover: rgba(9, 105, 218, 0.08);
+    /* Legacy names -> mockup primitives. Defined once here; var()
+       resolves against the active theme's primitives, so dark mode
+       only has to swap the primitives above. */
+    --bg-primary: var(--bg);
+    --bg-secondary: var(--bg-2);
+    --bg-tertiary: var(--panel-3);
+    --bg-deep: var(--bg);
+    --bg-hover: var(--panel-2);
+    --text-primary: var(--text);
+    --text-secondary: var(--text-2);
+    --text-muted: var(--text-3);
+    --text-tertiary: var(--text-3);
     --text-on-accent: #ffffff;
+    --border-color: var(--border);
+    --border-subtle: var(--border);
 
-    /* Single accent + status colors. Legacy accent names are
-       kept as aliases so existing var() usages keep working. */
-    --accent: #0969da;
+    /* --accent-blue is the legacy primary-accent name (links, active
+       states); it maps to the mockup indigo accent, NOT --blue.
+       --blue is the mockup info color, reached via --accent-cyan. */
     --accent-blue: var(--accent);
-    --accent-cyan: var(--accent);
-    --accent-purple: var(--text-secondary);
-    --status-ok: #1a7f37;
-    --status-warn: #9a6700;
-    --status-danger: #d1242f;
-    --accent-green: var(--status-ok);
-    --accent-yellow: var(--status-warn);
-    --accent-red: var(--status-danger);
-    --prod-warning: var(--status-danger);
-    --prod-warning-bg: rgba(209, 36, 47, 0.08);
+    --accent-blue-hover: var(--accent-hover);
+    --accent-cyan: var(--blue);
+    --accent-purple: var(--accent);
+    --accent-green: var(--green);
+    --accent-yellow: var(--amber);
+    --accent-red: var(--red);
+    --status-ok: var(--green);
+    --status-warn: var(--amber);
+    --status-danger: var(--red);
+    --status-info: var(--blue);
+    --prod-warning: var(--amber);
 
-    --surface-primary: rgba(255, 255, 255, 0.95);
-    --surface-secondary: rgba(246, 248, 250, 0.95);
-    --surface-tertiary: rgba(234, 238, 242, 0.7);
-    --surface-input: rgba(255, 255, 255, 0.8);
-    --surface-input-solid: #ffffff;
-    --surface-elevated: #ffffff;
-    --surface-code: rgba(234, 238, 242, 0.5);
+    /* Surfaces are solid in the mockup (no translucency / blur). */
+    --surface-primary: var(--panel);
+    --surface-secondary: var(--bg-2);
+    --surface-tertiary: var(--panel-2);
+    --surface-input: var(--panel);
+    --surface-input-solid: var(--panel);
+    --surface-elevated: var(--panel-2);
+    --surface-code: var(--panel-2);
 
     --spacing-xs: 4px;
     --spacing-sm: 8px;
@@ -58,19 +118,17 @@
     --spacing-lg: 24px;
     --spacing-xl: 32px;
 
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --radius-xl: 8px;
+    /* Mockup radii: 6 nav/chips, 7 buttons/inputs, 8 base, 10 cards */
+    --radius-sm: 6px;
+    --radius-md: 7px;
+    --radius-lg: var(--radius);
+    --radius-xl: 10px;
 
     --transition-fast: 0.15s ease;
-    --transition-normal: 0.3s ease;
-    --transition-slow: 0.5s ease;
+    --transition-normal: 0.2s ease;
+    --transition-slow: 0.3s ease;
 
-    /* Border-first: shadows are minimal, glow removed. */
-    --shadow-sm: 0 1px 2px rgba(31, 35, 40, 0.08);
-    --shadow-md: 0 2px 6px rgba(31, 35, 40, 0.10);
-    --shadow-lg: 0 8px 24px rgba(31, 35, 40, 0.12);
+    /* Border-first: no glow anywhere in the mockup. */
     --shadow-glow-blue: none;
     --shadow-glow-purple: none;
     --shadow-glow-green: none;
@@ -82,65 +140,74 @@
     --z-tooltip: 3000;
 }
 
+/* ------------------------------------------------------------------ */
+/* Dark (mockup default tokens) — primitives + derived values only;    */
+/* the legacy mapping above follows automatically.                     */
+/* ------------------------------------------------------------------ */
 [data-theme="dark"] {
-    --bg-primary: #0d1117;
-    --bg-secondary: #161b22;
-    --bg-tertiary: #1c222c;
-    --bg-deep: #010409;
-    --text-primary: #e6edf3;
-    --text-secondary: #8b949e;
-    --text-muted: #6e7681;
-    --border-color: #30363d;
-    --bg-hover: rgba(56, 189, 248, 0.10);
-    --text-on-accent: #0d1117;
+    color-scheme: dark;
 
-    --accent: #38bdf8;
-    --status-ok: #3fb950;
-    --status-warn: #d29922;
-    --status-danger: #f85149;
-    --prod-warning-bg: rgba(248, 81, 73, 0.12);
+    --bg: #0a0b0d;
+    --bg-2: #0e0f12;
+    --panel: #121317;
+    --panel-2: #16181d;
+    --panel-3: #1b1e24;
+    --border: #23262d;
+    --border-strong: #31353f;
+    --text: #e8e9ec;
+    --text-2: #a7adb8;
+    --text-3: #6f7684;
+    --accent: #6e7cf5;
+    --accent-hover: #7d8af7;
+    --accent-dim: rgba(110, 124, 245, 0.14);
+    --green: #3ecf8e;
+    --amber: #e8a13a;
+    --red: #f26d6d;
+    --blue: #5ea8f7;
+    --code: #c9d4e8;
 
-    --surface-primary: rgba(22, 27, 34, 0.95);
-    --surface-secondary: rgba(13, 17, 23, 0.9);
-    --surface-tertiary: rgba(28, 34, 44, 0.7);
-    --surface-input: rgba(13, 17, 23, 0.8);
-    --surface-input-solid: #0d1117;
-    --surface-elevated: #1c222c;
-    --surface-code: rgba(0, 0, 0, 0.25);
+    --overlay-bg: rgba(4, 5, 7, 0.66);
+    --selection-bg: rgba(110, 124, 245, 0.35);
+    --prod-warning-bg: rgba(232, 161, 58, 0.12);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35);
-    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
+    /* Code blocks sit on --bg-2 in dark, --panel-2 in light (mockup). */
+    --surface-code: var(--bg-2);
 }
 
 /* System preference when no explicit theme is set */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
-        --bg-primary: #0d1117;
-        --bg-secondary: #161b22;
-        --bg-tertiary: #1c222c;
-        --bg-deep: #010409;
-        --text-primary: #e6edf3;
-        --text-secondary: #8b949e;
-        --text-muted: #6e7681;
-        --border-color: #30363d;
-        --bg-hover: rgba(56, 189, 248, 0.10);
-        --text-on-accent: #0d1117;
-        --accent: #38bdf8;
-        --status-ok: #3fb950;
-        --status-warn: #d29922;
-        --status-danger: #f85149;
-        --prod-warning-bg: rgba(248, 81, 73, 0.12);
-        --surface-primary: rgba(22, 27, 34, 0.95);
-        --surface-secondary: rgba(13, 17, 23, 0.9);
-        --surface-tertiary: rgba(28, 34, 44, 0.7);
-        --surface-input: rgba(13, 17, 23, 0.8);
-        --surface-input-solid: #0d1117;
-        --surface-elevated: #1c222c;
-        --surface-code: rgba(0, 0, 0, 0.25);
-        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-        --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35);
-        --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
+        color-scheme: dark;
+
+        --bg: #0a0b0d;
+        --bg-2: #0e0f12;
+        --panel: #121317;
+        --panel-2: #16181d;
+        --panel-3: #1b1e24;
+        --border: #23262d;
+        --border-strong: #31353f;
+        --text: #e8e9ec;
+        --text-2: #a7adb8;
+        --text-3: #6f7684;
+        --accent: #6e7cf5;
+        --accent-hover: #7d8af7;
+        --accent-dim: rgba(110, 124, 245, 0.14);
+        --green: #3ecf8e;
+        --amber: #e8a13a;
+        --red: #f26d6d;
+        --blue: #5ea8f7;
+        --code: #c9d4e8;
+
+        --overlay-bg: rgba(4, 5, 7, 0.66);
+        --selection-bg: rgba(110, 124, 245, 0.35);
+        --prod-warning-bg: rgba(232, 161, 58, 0.12);
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+        --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+        --surface-code: var(--bg-2);
     }
 }
 
