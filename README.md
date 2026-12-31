@@ -1,16 +1,18 @@
 <h1 align="center">k13d</h1>
 
 <p align="center">
-  <strong>The all-in-one Kubernetes dashboard for terminal and browser, with AI built in.</strong>
+  <strong>The safe Kubernetes operations console for AI agents.</strong><br>
+  Whichever AI you use, changes to your cluster go through k13d.
+</p>
+
+<p align="center">
+  AI agents are good at <em>suggesting</em> kubectl commands. k13d is where those
+  commands get <strong>approved, executed, verified, and recorded</strong> —<br>
+  in a single binary with a Web UI, a TUI, a CLI, and an MCP server.
 </p>
 
 <p align="center">
   <code><b>k</b>ubeaidashboar<b>d</b></code>  = <code><b>k</b></code>+ <code>13 letters</code> + <code><b>d</b></code> = <code><b>k13d</b></code>
-</p>
-
-<p align="center">
-  One binary, one command.<br>
-  Get a full Kubernetes dashboard in TUI or Web UI, plus an AI assistant that can actually take action.
 </p>
 
 <p align="center">
@@ -31,6 +33,27 @@
 
 ---
 
+## Why k13d?
+
+"Chat with AI and run kubectl" is table stakes now. The hard part is letting an
+agent touch a real cluster **without giving it the keys**:
+
+- **Approval gate** — AI-proposed changes wait for your explicit approval.
+  Read-only lookups can be auto-approved if you opt in; writes, shell access,
+  and MCP tools are opt-in, and unsupported interactive flows
+  (`kubectl edit`, `exec -it`, `port-forward`) are hard-blocked, not queued.
+- **Audit trail** — every AI action is recorded: which agent/model, what it
+  ran, who approved it, and what happened.
+- **Verify loop** — after a change, k13d checks rollout and health status so
+  "executed" also means "confirmed working" *(expanding in v2.0)*.
+- **Policy gate** — allow / ask / deny rules per namespace, resource, and verb,
+  with production contexts treated more strictly *(v1.3)*.
+
+Bring your own agent: connect Claude Code, Cursor, or your own tooling over
+**MCP**, or use the built-in assistant with OpenAI, Anthropic, Gemini, Solar,
+Bedrock, or a local Ollama model. k13d runs locally as a single binary —
+your kubeconfig and cluster data stay on your machine.
+
 > [!WARNING]
 > **Current support status**
 > k13d currently supports and recommends **local single-binary usage** for the **TUI** and **Web UI**.
@@ -39,6 +62,7 @@
 
 ## Web UI
 
+<!-- TODO(v1.2): replace with the new "Today's Cluster" home and topology screenshots -->
 <p align="center">
   <img src="docs-site/docs/images/webui-full-screen.png" alt="Web UI Dashboard" width="100%">
 </p>
@@ -173,69 +197,63 @@ For configuration details, model profiles, storage paths, and example `config.ya
 
 ---
 
-## Why k13d?
+## What's inside
+
+### Core — the daily operations surface
+
+- **Today's Cluster home** — what needs attention first: pending approvals,
+  anomalies, and recent AI actions, above the usual summary counts
+- **Command palette (Cmd+K / Ctrl+K)** — jump to any view or action by typing
+- **Approval queue** — AI tool calls and access requests waiting on your decision
+- **Resources** — Pods, Deployments, Services, and all resource kinds with
+  real-time status, logs (streaming, search, download), terminal, port-forwarding
+- **Topology** — graph visualization of resource relationships and traffic flow
+- **AI Assistant** — diagnose crashes, propose fixes, execute kubectl only
+  with your approval (see [AI Setup](#ai-setup-optional))
+- **MCP server** — expose cluster tools to external agents over stdio
+- **Helm** — release management, history, rollback
+- **GitOps status** — ArgoCD and Flux application sync state and revisions
+- **Multi-cluster** — list kubeconfig contexts and switch between clusters
+- **Light / dark themes** with a production-context warning treatment
+
+### TUI — the same console in your terminal
+
+- **Vim navigation** — `j/k`, `g/G`, `/` filter, `:` commands, aliases, plugins, hotkeys
+- **AI panel** — `Tab` to chat; commands still go through the approval gate
+- **Cluster Briefing** — natural-language health summary with a 0–100 score
+- **Node insights** — control-plane/worker role plus CPU, memory, GPU usage
+- **i18n** — English, Korean, Chinese, Japanese
+
+### Experimental — available, but not the product's center
+
+These ship in the binary (some behind `--experimental`) and are maintained on a
+best-effort basis. They may move, change, or be removed as k13d focuses on the
+safe-operations core:
+
+- Reports & FinOps cost estimation, historical metrics (SQLite, 7-day retention)
+- Security scanning (Trivy), workload security-context checks, RBAC viewer,
+  network policy map, validate view, XRay explorer, resource diff
+- Auto-healing rules, notifications (Slack/Discord/Teams/Email), resource templates
+- Velero backup management, access requests, applications view, event timeline
+- GitHub issue automation (see below)
+
+### Roadmap
+
+- **v1.2 (now)** — calmer UI: design tokens, Today's Cluster home, command
+  palette, topology flow, experimental features moved out of the default surface
+- **v1.3 (gateway)** — MCP as a first-class citizen, policy gate
+  (allow/ask/deny), approval inbox, audit log viewer
+- **v2.0 (trust)** — incident mode, verify loop, incident memory, evaluation harness
 
 |                          |  k13d   | k9s | Lens | kubectl |
 | ------------------------ | :-----: | :-: | :--: | :-----: |
 | Terminal UI              | **Yes** | Yes |  -   |    -    |
 | Web UI                   | **Yes** |  -  | Yes  |    -    |
 | CLI REPL                 | **Yes** |  -  |  -   |   Yes   |
-| AI Assistant             | **Yes** |  -  |  -   |    -    |
+| AI with approval gate    | **Yes** |  -  |  -   |    -    |
+| MCP server for agents    | **Yes** |  -  |  -   |    -    |
 | Single binary, zero deps | **Yes** | Yes |  -   |   Yes   |
 | Free & open source       | **Yes** | Yes | Paid |   Yes   |
-
-### Web UI — Everything in the browser
-
-- **Dashboard** — Pods, Deployments, Services, all resources with real-time status
-- **AI Assistant** — Ask questions, AI executes kubectl with explicit approval by default
-  The default agentic toolset is kubectl-first. `bash` and MCP tools are opt-in, and unsupported interactive kubectl flows are hard-blocked instead of sent to approval.
-- **GitHub Issue Automation** — Receive GitHub issue webhooks, run an agent-driven dev command in an isolated worktree, optionally create a PR and attach an automated review
-- **Topology** — Graph & tree visualization of resource relationships
-- **Reports** — Cluster health, node checks, security audit, heuristic FinOps cost analysis
-- **Metrics** — Historical CPU/Memory/Pods/Nodes charts (SQLite-backed, 7-day retention)
-- **Helm** — Release management, history, rollback
-- **Terminal** — Full xterm.js shell into any pod
-- **Logs** — Real-time streaming with ANSI colors, search, download
-- **Jobs & CronJobs** — Local-time next run, last run, and recent execution history
-- **Workload Security Context** — Seccomp, non-root, token mount, host access, and privileged container checks
-- **RBAC Viewer** — Subject-to-role relationship map with permission details
-- **Network Policy Map** — Ingress/egress rule visualization
-- **Event Timeline** — Cluster events grouped by time windows
-- **Security Scanning** — Trivy CVE scanner with air-gapped support
-- **Resource Templates** — One-click deploy (Nginx, Redis, PostgreSQL, etc.)
-- **Notifications** — Slack, Discord, Teams, Email (SMTP) alerts for cluster events
-- **Applications View** — App-centric grouping by Helm and K8s labels
-- **Validate View** — Cross-resource validation with severity levels
-- **GitOps Integration** — ArgoCD and Flux application sync status, source repos, and revisions
-- **Velero Backup Management** — Backup and schedule status, expiration, and storage location
-- **Access Requests** — Teleport-inspired workflow for requesting elevated permissions with approval lifecycle
-- **Multi-Cluster Context Switching** — List kubeconfig contexts and switch between clusters
-- **Port Forwarding** — Start, list, and stop port-forward sessions from the browser
-- **Auto-Healing Rules** — Define remediation rules for crashloop, OOM, pending, or high restart conditions
-- **XRay Resource Explorer** — Tree-view hierarchy for Deployments, StatefulSets, Jobs, CronJobs, and DaemonSets
-- **Resource Diff** — Compare live resource YAML against last-applied configuration to surface drift
-- **Cluster Pulse** — JSON snapshot of cluster health with pod/deploy/node counts, CPU/mem usage, and recent events
-- **Cost Estimation** — Heuristic FinOps analysis with per-workload efficiency scores and optimization recommendations
-- **Context-aware Themes** — 5 built-in themes with auto-switching per Kubernetes context
-  - **Default (Dracula)** — Dark theme for long sessions
-  - **Ollama** — Minimalist paper-white theme (Ollama design system)
-  - **Production** — Red alert theme for production safety
-  - **Staging** — Orange caution theme
-  - **Development** — Green safe theme
-
-### TUI — k9s on steroids
-
-- **Vim navigation** — `j/k`, `g/G`, `/` filter, `:` commands
-- **AI panel** — `Tab` to chat, AI executes commands for you
-- **Cluster Briefing** — Toggleable natural-language health summary with 0-100 score and alerts
-- **Node insights** — `:nodes` shows control-plane/worker role plus CPU, memory, and GPU usage bars
-- **Sort** — `Shift+N` name, `Shift+A` age, `Shift+T` status, `:sort` picker
-- **Autocomplete** — Dropdown suggestions as you type
-- **Aliases** — Custom shortcuts (`pp` -> `pods`) via `aliases.yaml`
-- **Plugins** — External tool integration via `plugins.yaml`
-- **Hotkeys** — Custom keyboard shortcuts via `hotkeys.yaml`
-- **Model switching** — `:model` to switch saved AI model profiles at runtime
-- **i18n** — English, Korean, Chinese, Japanese
 
 ---
 
