@@ -142,8 +142,9 @@
 
 /* ---------- banner (백엔드 연결 예정) ---------- */
 .mv-banner {
+    /* quiet note, not an alert box: mockup surfaces are hairline panels */
     display: flex; gap: 10px; align-items: flex-start; margin-top: 18px;
-    border: 1px solid var(--mv-amber); border-radius: var(--mv-radius);
+    border: 1px solid var(--mv-border); border-radius: var(--mv-radius);
     background: var(--mv-panel); padding: 12px 16px;
     color: var(--mv-text-2); font-size: 13.5px; line-height: 1.6;
 }

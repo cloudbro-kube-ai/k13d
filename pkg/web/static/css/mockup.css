@@ -2526,3 +2526,327 @@ html[data-theme] #mainNav .nav-item.active {
     .resource-subnav { width: 160px; min-width: 160px; padding: 6px 6px 12px; }
     .resource-subnav .menu-item-count { display: none; }
 }
+
+/* ================================================================== */
+/* Mockup transplant: login / topbar / home health (verbatim)          */
+/*                                                                     */
+/* The login and topbar markup in index.html is now the mockup's own   */
+/* structure (.login-intro/.axis-list/.login-card/.field, .topbar with */
+/* cluster-btn/search-btn/policy-status only), so these rules are the  */
+/* mockup stylesheet copied over, not an overlay mapping legacy        */
+/* classes. Two adaptations: #login-page is display:flex (app.js       */
+/* showLogin sets it inline) so the mockup grid columns become flex    */
+/* proportions 1.15fr / minmax(340px,.85fr); and .login-form.active is  */
+/* display:contents so flex order can interleave the context field     */
+/* between the credential fields and the login button in both auth     */
+/* modes. This section is last in the bundle and supersedes the        */
+/* login/topbar mappings in mockup-screens.css and above.              */
+/* ================================================================== */
+
+/* ---------- generic mockup primitives used by the transplant ---------- */
+.btn {
+    border-radius: 7px; font-size: 13.5px; font-weight: 600; padding: 7px 16px; min-height: 38px;
+    border: 1px solid var(--border-strong); background: var(--panel-2); color: var(--text);
+    font-family: inherit; cursor: pointer;
+}
+.btn:hover { background: var(--panel-3); }
+.btn.approve { background: var(--accent); border-color: var(--accent); color: #fff; padding: 7px 20px; }
+.btn.approve:hover { background: var(--accent-hover); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.small { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+.dot.blue { background: var(--blue); }
+.dot.gray { background: var(--text-3); }
+.preview-badge {
+    font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--blue);
+    border: 1px solid var(--blue); border-radius: 4px; padding: 0 5px; line-height: 1.7; opacity: .85;
+    background: none;
+}
+
+/* ---------- login ---------- */
+.login {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.55;
+    /* legacy .login-container clips with overflow:hidden; the mockup
+       login scrolls when intro + card exceed the viewport */
+    overflow: visible;
+    align-items: stretch;
+}
+.login .login-intro {
+    flex: 1.15 1 0;
+    min-width: 0;
+    padding: 56px 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    border-right: 1px solid var(--border);
+    background: var(--bg-2);
+}
+.login .login-intro::before,
+.login .login-intro::after { content: none; background: none; }
+.login .login-intro .brand { cursor: default; }
+.login .login-intro h1 {
+    font-size: 30px; line-height: 1.3; letter-spacing: -.025em;
+    margin: 22px 0 12px; max-width: 560px; color: var(--text); font-weight: 700;
+}
+.login .login-intro .lede { color: var(--text-2); font-size: 15.5px; max-width: 540px; margin: 0; }
+.login .axis-list {
+    margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+    background: var(--border); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; max-width: 620px;
+}
+.login .axis { background: var(--panel); padding: 16px 18px; }
+.login .axis b { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); }
+.login .axis b svg { width: 16px; height: 16px; stroke: var(--accent); flex: none; }
+.login .axis p { margin: 6px 0 0; color: var(--text-3); font-size: 13px; line-height: 1.55; }
+
+.login .login-form-wrap {
+    flex: .85 1 340px;
+    min-width: 340px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px 28px;
+    background: var(--bg);
+}
+.login .login-card {
+    width: 100%; max-width: 400px;
+    display: flex; flex-direction: column;
+    background: none; border: 0; box-shadow: none; padding: 0; animation: none;
+}
+.login .login-card > h2 {
+    order: 1; font-size: 20px; letter-spacing: -.02em; margin: 0 0 6px;
+    color: var(--text); font-weight: 700; line-height: 1.35; text-align: left;
+}
+.login .login-card > .sub { order: 2; color: var(--text-3); font-size: 13.5px; margin: 0 0 24px; text-align: left; }
+/* app.js writes the auth mode into this element; the mockup card has
+   no mode banner and the field labels already say which mode it is. */
+.login .auth-mode-indicator { display: none; }
+.login .login-error { order: 3; }
+.login .login-error:empty { display: none; }
+.login .login-form { display: none; }
+.login .login-form.active { display: contents; }
+.login .field-user, .login .field-token { order: 4; }
+.login .field-pass, .login .field-token-help { order: 5; }
+.login .login-context { order: 6; }
+.login .login-btn { order: 7; }
+.login .divider { order: 8; }
+.login .sso-btn { order: 9; }
+.login .login-foot { order: 10; }
+
+.login .field { margin-bottom: 14px; text-align: left; }
+.login .field label {
+    display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px;
+}
+.login .field input,
+.login .field select,
+.login .field textarea {
+    width: 100%; box-sizing: border-box; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 7px; color: var(--text);
+    font-family: inherit; font-size: 14px; padding: 9px 11px; min-height: 40px; margin: 0;
+}
+.login .field input:hover,
+.login .field select:hover,
+.login .field textarea:hover { border-color: var(--border-strong); }
+.login .field input:focus,
+.login .field select:focus,
+.login .field textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim);
+    background: var(--panel);
+}
+.login .field input::placeholder,
+.login .field textarea::placeholder { color: var(--text-3); }
+.login .field .hint { font-size: 12.5px; color: var(--text-3); margin-top: 6px; line-height: 1.55; }
+.login .field textarea.token-input {
+    min-height: 96px; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; resize: vertical;
+}
+.login .term {
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: 7px;
+    padding: 9px 12px; margin-top: 8px; font-family: var(--mono); font-size: 12px;
+    color: var(--text-2); line-height: 1.7; overflow-wrap: anywhere;
+}
+html[data-theme="light"] .login .term { background: var(--panel-2); }
+.login .term .ok { color: var(--green); }
+.login .login-context[hidden],
+.login .login-context-warning[hidden] { display: none; }
+.login .login-context-warning {
+    margin-top: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.55;
+    color: var(--amber); background: var(--panel); border: 1px solid var(--amber); border-radius: 7px;
+}
+.login .token-hint { margin-bottom: 14px; }
+.login .login-card .login-btn {
+    width: 100%; margin-top: 6px; padding: 11px; font-size: 14.5px; min-height: 44px;
+}
+.login .divider {
+    display: flex; align-items: center; gap: 12px; color: var(--text-3);
+    font-size: 12px; margin: 22px 0 14px;
+}
+.login .divider::before,
+.login .divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.login .sso-btn {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    justify-content: center; margin-bottom: 9px;
+}
+.login .login-foot {
+    color: var(--text-3); font-size: 12.5px; margin: 20px 0 0; line-height: 1.6;
+    border-top: 0; padding-top: 0; text-align: left;
+}
+
+@media (max-width: 1080px) {
+    .login { flex-direction: column; }
+    .login .login-intro {
+        flex: none; border-right: 0; border-bottom: 1px solid var(--border); padding: 36px 24px;
+    }
+    .login .login-intro h1 { font-size: 24px; }
+    .login .login-form-wrap { flex: none; min-width: 0; }
+}
+@media (max-width: 860px) {
+    .login .axis-list { grid-template-columns: 1fr; }
+}
+
+/* ---------- topbar: cluster / search / policy only ---------- */
+html[data-theme] .app-container > .topbar {
+    display: flex; align-items: center; gap: 12px; padding: 0 18px;
+    border-bottom: 1px solid var(--border); background: var(--bg-2);
+    position: relative; z-index: 30; height: 52px; min-height: 52px; flex-wrap: nowrap;
+}
+html[data-theme] .app-container > .topbar::before { content: none; background: none; }
+/* Sidebar toggle is a narrow-screen affordance; the mockup topbar has
+   no hamburger on desktop. */
+.topbar .sidebar-toggle-btn { display: none; }
+
+/* Cluster menu = mockup .cluster-menu / .cluster-option. Items are
+   rendered by cluster-context.js as .cluster-dropdown-item. */
+.topbar .cluster-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; width: 252px;
+    background: var(--panel-2); border: 1px solid var(--border-strong);
+    border-radius: var(--radius); padding: 5px; display: none; z-index: 40;
+    box-shadow: var(--shadow-lg);
+}
+.topbar .cluster-menu.active { display: block; }
+.topbar .cluster-dropdown-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: none; border: 0; color: var(--text); font-size: 13.5px;
+    padding: 7px 9px; border-radius: 6px; min-height: 38px; cursor: pointer;
+}
+.topbar .cluster-dropdown-item:hover { background: var(--panel-3); }
+.topbar .cluster-dropdown-item.active { background: var(--panel-3); }
+.topbar .cluster-dropdown-item .ctx-icon { display: none; }
+
+/* Search results drop under the mockup search surface like the palette list */
+.topbar .search-results {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    background: var(--panel-2); border: 1px solid var(--border-strong);
+    border-radius: 12px; padding: 7px; max-height: min(52vh, 430px);
+    overflow-y: auto; box-shadow: var(--shadow-lg); z-index: 40;
+}
+.topbar .search-results:empty { display: none; }
+.topbar .search-result-item {
+    display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+    background: none; border: 0; color: var(--text); font-size: 14px;
+    padding: 8px 10px; border-radius: 7px; min-height: 42px; cursor: pointer;
+}
+.topbar .search-result-item:hover { background: var(--panel-3); }
+
+/* Policy status keeps its label until the mockup's narrow breakpoint */
+@media (max-width: 1024px) {
+    .topbar .policy-status > span:first-of-type { display: inline; }
+}
+@media (max-width: 860px) {
+    html[data-theme] .app-container > .topbar {
+        position: sticky; top: 0; padding: 8px 14px; flex-wrap: wrap; height: auto;
+    }
+    .topbar .sidebar-toggle-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        background: none; border: 1px solid var(--border); border-radius: 7px;
+        color: var(--text-2); width: 36px; height: 36px; min-height: 36px; padding: 0; flex: none;
+    }
+    .topbar .search-btn { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
+    .topbar .policy-status { margin-left: auto; }
+    .topbar .cluster-menu { top: calc(100% + 6px); left: 0; }
+}
+@media (max-width: 560px) {
+    .topbar .policy-status > span:first-of-type { display: none; }
+}
+
+/* ---------- sidebar utility row (former topbar controls) ---------- */
+.sidebar-utils {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+.sidebar-utils .health-indicator {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text-3); font-size: 12.5px; padding: 0 2px;
+    border: 0; background: none; min-height: 0;
+}
+.sidebar-utils .health-dot { width: 7px; height: 7px; border-radius: 99px; flex: none; }
+.sidebar-utils .health-dot::after { content: none; }
+.sidebar-utils .auto-refresh-container {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    color: var(--text-3); font-size: 12.5px; padding: 0 2px;
+}
+.sidebar-utils .refresh-btn {
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text-2); width: 28px; height: 28px; min-height: 28px;
+    display: grid; place-items: center; padding: 0; cursor: pointer;
+}
+.sidebar-utils .refresh-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.sidebar-utils .refresh-interval-select {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text-2); font-family: inherit; font-size: 12px; padding: 2px 4px; min-height: 28px;
+}
+.sidebar-utils .last-refresh-time { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
+.sidebar-utils .user-info {
+    display: flex; align-items: center; gap: 4px; padding: 0 2px; min-width: 0;
+}
+.sidebar-utils .user-badge {
+    color: var(--text-2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: auto;
+    background: none; border: 0; padding: 0;
+}
+.sidebar-utils .user-badge:hover { color: var(--text); }
+.sidebar-utils .user-info .logout-btn {
+    background: none; border: 0; color: var(--text-3); padding: 5px;
+    min-height: 28px; display: inline-flex; align-items: center; cursor: pointer; border-radius: 6px;
+}
+.sidebar-utils .user-info .logout-btn:hover { color: var(--text); background: var(--panel-2); }
+@media (max-width: 1240px) {
+    .sidebar-utils .health-indicator #health-status,
+    .sidebar-utils .sidebar-utils-label,
+    .sidebar-utils .last-refresh-time,
+    .sidebar-utils .user-badge { display: none; }
+    .sidebar-utils .auto-refresh-container,
+    .sidebar-utils .user-info { justify-content: center; }
+    .sidebar-utils .health-indicator { justify-content: center; }
+}
+@media (max-width: 768px) {
+    .sidebar-utils .health-indicator #health-status,
+    .sidebar-utils .sidebar-utils-label,
+    .sidebar-utils .last-refresh-time,
+    .sidebar-utils .user-badge { display: inline; }
+    .sidebar-utils .auto-refresh-container,
+    .sidebar-utils .user-info { justify-content: flex-start; }
+    .sidebar-utils .health-indicator { justify-content: flex-start; }
+}
+
+/* ---------- home page-head + health ring (mockup dashboard) ---------- */
+.page-head { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.page-head h1 {
+    font-size: 21px; font-weight: 700; letter-spacing: -.02em; margin: 0;
+    line-height: 1.3; color: var(--text);
+}
+.page-date { color: var(--text-3); font-size: 13px; margin: 3px 0 0; }
+.health { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.health-ring { position: relative; width: 54px; height: 54px; flex: none; }
+.health-ring svg { transform: rotate(-90deg); display: block; }
+.health-num {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 17px; font-weight: 700; color: var(--text);
+}
+.health-label { font-size: 12px; color: var(--text-3); line-height: 1.4; }
+.health-state { font-size: 13.5px; font-weight: 600; color: var(--green); line-height: 1.4; }
+#overview-container .overview-refresh-btn { align-self: center; }
+@media (max-width: 860px) {
+    .health { margin-left: 0; }
+}

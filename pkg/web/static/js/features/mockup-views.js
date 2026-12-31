@@ -297,7 +297,7 @@
             '<button class="mv-tab" data-mv-inbox-filter="done">처리됨</button>' +
             '<button class="mv-tab" data-mv-inbox-filter="all">전체</button></div>' +
             '<span class="mv-grow"></span>' +
-            '<span class="mv-section-desc">승인/거부는 즉시 반영됩니다. 처리 내역은 감사 로그에서 확인할 수 있습니다.</span></div>' +
+            '<span class="mv-section-desc">승인하면 즉시 실행되고, 결과는 감사 로그에 남습니다.</span></div>' +
             '<div id="mv-inbox-body">' + loadingHtml('승인 요청을 불러오는 중…') + '</div>'
         );
         loadApprovals();
@@ -514,7 +514,7 @@
 
     function renderIncidentPage() {
         setBody(
-            pageHead('인시던트', 'Incident Mode · Warning 이벤트를 대상 리소스 단위로 묶어 보여줍니다',
+            pageHead('인시던트', 'Incident Mode · 알림에서 시작해 관련 리소스·로그·이벤트·최근 변경을 한 화면에 모읍니다',
                 '<button class="mv-btn mv-small" data-mv-action="incident-refresh">↻ 새로고침</button>') +
             '<div id="mv-incident-body">' + loadingHtml('이벤트를 불러오는 중…') + '</div>'
         );
@@ -716,7 +716,7 @@
     function renderAuditPage() {
         setBody(
             pageHead('감사 로그', 'Audit &amp; Replay · 누가 무엇을 왜 했고, 승인자와 검증 결과는 어땠는지',
-                '<button class="mv-btn mv-small" data-mv-action="audit-export">내보내기 (복사)</button>') +
+                '<button class="mv-btn mv-small" data-mv-action="audit-export">세션 내보내기 (복사)</button>') +
             '<div class="mv-toolbar">' +
             '<select class="mv-select" id="mv-audit-mode" aria-label="감사 로그 필터">' +
             '<option value="all">전체</option><option value="llm">LLM 도구 호출만</option>' +

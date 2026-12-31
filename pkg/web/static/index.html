@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="ko" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
@@ -52,79 +52,51 @@
 </head>
 
 <body>
-    <!-- Login Page -->
-    <div class="login-container" id="login-page">
-        <!-- Left Panel - Branding -->
-        <div class="login-left">
-            <div class="login-branding">
-                <!-- ASCII Art Logo -->
-                <div class="login-ascii-logo">
-██╗ ██╗ ██╗██████╗ ██████╗
-██║ ██╔╝███║╚════██╗██╔══██╗
-█████╔╝ ╚██║ █████╔╝██║ ██║
-██╔═██╗ ██║ ╚═══██╗██║ ██║
-██║ ██╗ ██║██████╔╝██████╔╝
-╚═╝ ╚═╝ ╚═╝╚═════╝ ╚═════╝</div>
-                <h1 class="login-title">k13d</h1>
-                <div class="login-subtitle"><span>kube-ai-dashboard</span></div>
-
-                <!-- Features -->
-                <div class="login-features">
-                    <div class="login-feature">
-                        <span class="feature-icon"><i data-lucide="bot" style="width:24px;height:24px"></i></span>
-                        <div>
-                            <strong data-i18n="login_feature_ai">AI Assistant</strong>
-                            <p data-i18n="login_feature_ai_desc">Natural language cluster management</p>
-                        </div>
-                    </div>
-                    <div class="login-feature">
-                        <span class="feature-icon"><i data-lucide="zap" style="width:24px;height:24px"></i></span>
-                        <div>
-                            <strong data-i18n="login_feature_monitoring">Real-time Monitoring</strong>
-                            <p data-i18n="login_feature_monitoring_desc">Live resource status and metrics</p>
-                        </div>
-                    </div>
-                    <div class="login-feature">
-                        <span class="feature-icon"><i data-lucide="shield" style="width:24px;height:24px"></i></span>
-                        <div>
-                            <strong data-i18n="login_feature_safety">Safety First</strong>
-                            <p data-i18n="login_feature_safety_desc">Guardrails for dangerous operations</p>
-                        </div>
-                    </div>
-                </div>
-
-
+    <!-- Login Page: mockup .login (인트로 / 카드) verbatim structure.
+         Auth JS ids/handlers unchanged: #login-page, #auth-mode-indicator,
+         #login-context(-select/-warning), #login-error,
+         #token-login-form/#login-token, #password-login-form/
+         #login-username/#login-password. -->
+    <div class="login login-container" id="login-page">
+        <div class="login-intro login-left">
+            <div class="brand" style="padding:0">
+                <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>
+                <span><span class="brand-name" style="display:block">k13d</span><span class="brand-sub" style="display:block">안전한 운영 콘솔</span></span>
+            </div>
+            <h1>어떤 AI를 쓰든,<br/>클러스터를 건드리는 일은 k13d를 거쳐라.</h1>
+            <p class="lede">Claude Code, Codex, Cursor 같은 에이전트가 MCP로 붙고, k13d는 정책·승인·감사·검증을 담당하는 게이트웨이입니다. 데이터는 로컬을 떠나지 않습니다.</p>
+            <div class="axis-list">
+                <div class="axis"><b><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg>Policy Gate</b><p>도구 호출 단위 allow / ask / deny. 프로덕션 컨텍스트에서는 자동으로 강화됩니다.</p></div>
+                <div class="axis"><b><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg>Approval Inbox</b><p>명령·근거·영향 범위·롤백을 한 카드에서 30초 안에 판단합니다.</p></div>
+                <div class="axis"><b><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Audit &amp; Replay</b><p>누가, 무엇을, 왜 했고 승인자는 누구인지 세션 단위로 재생합니다.</p></div>
+                <div class="axis"><b><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/><path d="m9 12 2 2 4-4.5"/></svg>Verify Loop</b><p>“실행했다”가 아니라 “고쳐졌는지 확인했다”까지가 한 단위입니다.</p></div>
             </div>
         </div>
 
-        <!-- Right Panel - Login Form -->
-        <div class="login-right">
-            <div class="login-box">
-                <div class="login-form-header">
-                    <h2 data-i18n="login_welcome">Welcome</h2>
-                    <p data-i18n="login_subtitle">Sign in to your account</p>
-                </div>
+        <div class="login-form-wrap login-right">
+            <div class="login-card login-box">
+                <h2>로그인</h2>
+                <p class="sub">로컬 인증으로 콘솔에 접속합니다. 단일 바이너리, 로컬 우선.</p>
 
-                <!-- Auth Mode Indicator -->
-                <div id="auth-mode-indicator" class="auth-mode-indicator"></div>
-
-                <!-- Cluster context selection (#156): populated from the
-                     previous session cache; applied right after login
-                     because /api/contexts requires authentication. -->
-                <div class="login-context" id="login-context" hidden>
-                    <label for="login-context-select">Cluster Context</label>
-                    <select id="login-context-select" onchange="onLoginContextChange(this.value)"></select>
-                    <div class="login-context-warning" id="login-context-warning" hidden>
-                        ⚠ Production context — changes affect the live cluster.
-                    </div>
-                </div>
+                <!-- Auth Mode Indicator (kept for app.js; the mockup card
+                     has no mode banner, so it is visually hidden) -->
+                <div id="auth-mode-indicator" class="auth-mode-indicator" aria-hidden="true"></div>
 
                 <div class="login-error" id="login-error" role="alert" aria-live="polite"></div>
 
-                <!-- Token Login Form (for token mode) -->
+                <!-- Token Login Form (for token mode): mockup .field shape.
+                     .login-form.active is display:contents so the card's
+                     flex order can place the context field between the
+                     credential fields and the login button, as in the
+                     mockup, for both auth modes. -->
                 <div id="token-login-form" class="login-form">
-                    <div class="token-hint" id="token-hint">
-                        <div style="margin-bottom: 12px;"><i data-lucide="lock" style="width:16px;height:16px;vertical-align:middle"></i> <span data-i18n="login_token_hint">Sign in with your Kubernetes ServiceAccount token</span></div>
+                    <div class="field field-token">
+                        <label for="login-token">ServiceAccount 토큰</label>
+                        <textarea id="login-token" class="token-input" placeholder="eyJhbGciOiJSUzI1NiIs..."
+                            aria-label="Kubernetes service account token" onkeydown="handleTokenKeydown(event)"></textarea>
+                        <div class="hint">Kubernetes ServiceAccount 토큰으로 로그인합니다.</div>
+                    </div>
+                    <div class="token-hint field-token-help" id="token-hint">
                         <div class="token-help-box" id="token-help-box">
                             <div class="token-help-toggle" onclick="toggleTokenHelp()" role="button" tabindex="0">
                                 <span class="token-help-toggle-text"><i data-lucide="clipboard-list" style="width:14px;height:14px;vertical-align:middle"></i> <span data-i18n="login_token_help_toggle">How to create a token</span></span>
@@ -158,51 +130,44 @@
                             </div>
                         </div>
                     </div>
-                    <label for="login-token" class="sr-only">Kubernetes Token</label>
-                    <textarea id="login-token" class="token-input" placeholder="eyJhbGciOiJSUzI1NiIs..."
-                        aria-label="Kubernetes service account token" onkeydown="handleTokenKeydown(event)"></textarea>
-                    <button class="login-btn" onclick="loginWithToken()">Sign In with Token</button>
+                    <button class="btn approve login-btn" onclick="loginWithToken()">로그인하고 대시보드 열기</button>
                 </div>
 
-                <!-- Password Login Form (for local mode) -->
+                <!-- Password Login Form (for local mode): mockup fields -->
                 <div id="password-login-form" class="login-form">
-                    <div class="local-login-hint">
-                        <div style="margin-bottom: 8px;"><i data-lucide="user" style="width:16px;height:16px;vertical-align:middle"></i> <span data-i18n="login_local_hint">로컬 계정으로 로그인하세요</span></div>
-                        <div style="font-size: 11px; color: var(--text-muted);"><span data-i18n="login_local_sub_hint">Ask your administrator for credentials</span></div>
-                        <div class="login-terminal-hint">First run? A temporary password is printed in the terminal where k13d started.</div>
+                    <div class="field field-user">
+                        <label for="login-username">사용자</label>
+                        <input type="text" id="login-username" value="admin" aria-label="사용자"
+                            autocomplete="username" onkeydown="handlePasswordKeydown(event)">
                     </div>
-                    <label for="login-username" class="sr-only">Username</label>
-                    <input type="text" id="login-username" placeholder="Username" aria-label="Username"
-                        autocomplete="username" onkeydown="handlePasswordKeydown(event)">
-                    <label for="login-password" class="sr-only">Password</label>
-                    <input type="password" id="login-password" placeholder="Password" aria-label="Password"
-                        autocomplete="current-password" onkeydown="handlePasswordKeydown(event)">
-                    <button class="login-btn" onclick="login()">Sign In</button>
+                    <div class="field field-pass">
+                        <label for="login-password">비밀번호</label>
+                        <input type="password" id="login-password" placeholder="터미널에 출력된 비밀번호" aria-label="비밀번호"
+                            autocomplete="current-password" onkeydown="handlePasswordKeydown(event)">
+                        <div class="hint">서버를 처음 실행하면 터미널에 임시 비밀번호가 출력됩니다.</div>
+                        <div class="term login-terminal-hint">$ k13d serve<br/><span class="ok">✓</span> k13d listening on http://localhost:8080<br/>&nbsp;&nbsp;admin 임시 비밀번호: <span class="ok">(터미널 출력 확인)</span> (최초 로그인 후 변경)</div>
+                    </div>
+                    <button class="btn approve login-btn" onclick="login()">로그인하고 대시보드 열기</button>
                 </div>
 
-                <!-- SSO providers are Preview (#156) -->
-                <div class="login-sso-preview">
-                    <span class="login-sso-label">SSO</span>
-                    <span class="preview-badge">OIDC · Preview</span>
-                    <span class="preview-badge">LDAP · Preview</span>
-                </div>
-
-                <!-- Footer -->
-                <div class="login-footer">
-                    <div class="login-k8s-badge">
-                        <svg viewBox="0 0 32 32" fill="currentColor">
-                            <path d="M16 0C7.2 0 0 7.2 0 16s7.2 16 16 16 16-7.2 16-16S24.8 0 16 0zm0 2c7.7 0 14 6.3 14 14s-6.3 14-14 14S2 23.7 2 16 8.3 2 16 2z" />
-                            <circle cx="16" cy="16" r="4" />
-                            <circle cx="16" cy="6" r="2" />
-                            <circle cx="24.5" cy="11" r="2" />
-                            <circle cx="24.5" cy="21" r="2" />
-                            <circle cx="16" cy="26" r="2" />
-                            <circle cx="7.5" cy="21" r="2" />
-                            <circle cx="7.5" cy="11" r="2" />
-                        </svg>
-                        <span>by Cloud Bro KubeAI Team</span>
+                <!-- Cluster context selection (#156): populated from the
+                     previous session cache; applied right after login
+                     because /api/contexts requires authentication.
+                     Flex order puts it above the login button (mockup). -->
+                <div class="field login-context" id="login-context" hidden>
+                    <label for="login-context-select">클러스터 컨텍스트</label>
+                    <select id="login-context-select" onchange="onLoginContextChange(this.value)"></select>
+                    <div class="hint">kubeconfig의 현재 컨텍스트를 기본으로 선택합니다.</div>
+                    <div class="login-context-warning" id="login-context-warning" hidden>
+                        ⚠ 프로덕션 컨텍스트 — 변경이 실제 클러스터에 영향을 줍니다.
                     </div>
                 </div>
+
+                <!-- SSO providers are Preview (#156): mockup divider + sso-btn -->
+                <div class="divider">또는</div>
+                <button class="btn sso-btn" type="button" data-sso="OIDC" disabled title="OIDC SSO는 Preview입니다">OIDC로 로그인 <span class="preview-badge">PREVIEW</span></button>
+                <button class="btn sso-btn" type="button" data-sso="LDAP" disabled title="LDAP SSO는 Preview입니다">LDAP으로 로그인 <span class="preview-badge">PREVIEW</span></button>
+                <p class="login-foot login-footer">정책·승인·감사·검증을 거치는 안전한 운영 콘솔입니다. 데이터는 로컬을 떠나지 않습니다.<br/>by Cloud Bro KubeAI Team</p>
             </div>
         </div>
     </div>
@@ -242,24 +207,65 @@
                     <span class="operator-text"><span class="operator-name" id="operator-name">admin</span><span class="operator-role" id="operator-role">운영자</span></span>
                     <button type="button" class="logout-btn sidebar-logout" id="logout-btn" onclick="logout()" title="로그아웃">로그아웃</button>
                 </div>
+                <!-- Utility controls that used to crowd the topbar. The
+                     mockup topbar is cluster / search / policy only, so
+                     connection health, auto-refresh, theme, shortcuts and
+                     the AI panel toggle live here instead. All ids and
+                     handlers are unchanged. -->
+                <div class="sidebar-utils">
+                    <div class="health-indicator" title="연결 상태">
+                        <span class="health-dot ok" id="health-dot"></span>
+                        <span id="health-status">Connected</span>
+                    </div>
+                    <div class="auto-refresh-container">
+                        <button class="refresh-btn" onclick="manualRefresh()" title="Refresh now" data-i18n-title="title_refresh_now" aria-label="Refresh now">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M23 4v6h-6M1 20v-6h6" />
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                            </svg>
+                        </button>
+                        <span class="sidebar-utils-label">Auto</span>
+                        <div class="auto-refresh-toggle" id="auto-refresh-toggle" onclick="toggleAutoRefresh()"
+                            title="Toggle auto-refresh" role="switch" tabindex="0" aria-checked="false"
+                            aria-label="Toggle auto-refresh"></div>
+                        <select class="refresh-interval-select" id="refresh-interval"
+                            onchange="setAutoRefreshInterval(this.value)" title="Refresh interval">
+                            <option value="10">10s</option>
+                            <option value="30" selected>30s</option>
+                            <option value="60">1m</option>
+                            <option value="120">2m</option>
+                            <option value="300">5m</option>
+                        </select>
+                        <span class="last-refresh-time" id="last-refresh-time">--:--:--</span>
+                    </div>
+                    <div class="user-info">
+                        <span class="user-badge" id="user-badge" onclick="showSettings('admin')" title="Settings - Admin">admin</span>
+                        <button class="logout-btn" onclick="showShortcuts()" aria-label="Keyboard shortcuts" title="Keyboard Shortcuts" data-i18n-title="title_shortcuts"><i data-lucide="keyboard" style="width:14px;height:14px"></i></button>
+                        <button class="logout-btn" id="theme-toggle-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode" data-i18n-title="title_toggle_dark_mode">
+                            <i data-lucide="sun" id="theme-icon-light" style="width:14px;height:14px;display:none"></i>
+                            <i data-lucide="moon" id="theme-icon-dark" style="width:14px;height:14px"></i>
+                        </button>
+                        <button class="logout-btn ai-header-toggle" id="ai-header-toggle-btn" onclick="toggleAIPanel()" title="Toggle AI Assistant (A key)" data-i18n-title="title_toggle_ai"><i data-lucide="bot" style="width:14px;height:14px"></i></button>
+                    </div>
+                </div>
             </div>
         </aside>
-        <!-- Top Bar -->
-        <div class="top-bar" role="banner">
+        <!-- Top Bar: mockup .topbar — cluster-btn(+PROD+menu) / 중앙 검색
+             ⌘K / 정책 게이트 상태. Nothing else. -->
+        <header class="topbar top-bar" role="banner">
                 <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" onclick="toggleSidebar()" title="Toggle Sidebar (B)"
                     data-i18n-title="title_toggle_sidebar" aria-label="Toggle sidebar" aria-expanded="false">
                 <i data-lucide="menu" style="width:18px;height:18px"></i>
             </button>
             <div class="cluster-switcher" id="cluster-switcher">
-                <button class="cluster-switcher-btn cluster-btn" onclick="toggleClusterDropdown()" title="Switch Cluster Context"
-                    data-i18n-title="title_switch_cluster">
+                <button class="cluster-switcher-btn cluster-btn" id="cluster-btn" onclick="toggleClusterDropdown()" title="클러스터 컨텍스트 전환"
+                    aria-haspopup="menu" aria-expanded="false">
                     <span class="dot green" aria-hidden="true"></span>
                     <span class="cluster-name" id="cluster-name">default</span>
                     <span class="prod-badge" id="cluster-prod-badge" hidden>PROD</span>
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
-                <div class="cluster-dropdown" id="cluster-dropdown">
-                    <div class="cluster-dropdown-header">Kubernetes Contexts</div>
+                <div class="cluster-menu cluster-dropdown" id="cluster-dropdown" role="menu" aria-label="클러스터 선택">
                     <div class="cluster-dropdown-list" id="cluster-dropdown-list">
                         <!-- Populated dynamically -->
                     </div>
@@ -268,7 +274,7 @@
                 <div class="search-container search-btn">
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
                     <input type="text" class="global-search" id="global-search" placeholder="리소스 이동, 액션 실행, AI에게 질문…"
-                        data-i18n-placeholder="title_search"
+                        aria-label="리소스 이동, 액션 실행, AI에게 질문"
                         oninput="handleGlobalSearchInput(event)" onkeydown="handleGlobalSearchKeydown(event)"
                         onfocus="showSearchResults()" autocomplete="off">
                     <kbd aria-hidden="true">⌘K</kbd>
@@ -278,42 +284,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg>
                 <span>정책 게이트 <strong>활성</strong> · ask 모드</span><span class="dot green" aria-hidden="true"></span>
             </button>
-            <div class="health-indicator">
-                <span class="health-dot ok" id="health-dot"></span>
-                <span id="health-status">Connected</span>
-            </div>
-            <div class="auto-refresh-container">
-                <button class="refresh-btn" onclick="manualRefresh()" title="Refresh now" data-i18n-title="title_refresh_now" aria-label="Refresh now">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        aria-hidden="true">
-                        <path d="M23 4v6h-6M1 20v-6h6" />
-                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                    </svg>
-                </button>
-                <span style="color: var(--text-secondary);">Auto:</span>
-                <div class="auto-refresh-toggle" id="auto-refresh-toggle" onclick="toggleAutoRefresh()"
-                    title="Toggle auto-refresh" role="switch" tabindex="0" aria-checked="false"
-                    aria-label="Toggle auto-refresh"></div>
-                <select class="refresh-interval-select" id="refresh-interval"
-                    onchange="setAutoRefreshInterval(this.value)" title="Refresh interval">
-                    <option value="10">10s</option>
-                    <option value="30" selected>30s</option>
-                    <option value="60">1m</option>
-                    <option value="120">2m</option>
-                    <option value="300">5m</option>
-                </select>
-                <span class="last-refresh-time" id="last-refresh-time">--:--:--</span>
-            </div>
-            <div class="user-info">
-                <span class="user-badge" id="user-badge" onclick="showSettings('admin')" title="Settings - Admin">admin</span>
-                <button class="logout-btn" onclick="showShortcuts()" aria-label="Keyboard shortcuts" title="Keyboard Shortcuts" data-i18n-title="title_shortcuts"><i data-lucide="keyboard" style="width:14px;height:14px"></i></button>
-                <button class="logout-btn" id="theme-toggle-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode" data-i18n-title="title_toggle_dark_mode">
-                    <i data-lucide="sun" id="theme-icon-light" style="width:14px;height:14px;display:none"></i>
-                    <i data-lucide="moon" id="theme-icon-dark" style="width:14px;height:14px"></i>
-                </button>
-                <button class="logout-btn ai-header-toggle" id="ai-header-toggle-btn" onclick="toggleAIPanel()" title="Toggle AI Assistant (A key)" data-i18n-title="title_toggle_ai"><i data-lucide="bot" style="width:14px;height:14px"></i></button>
-            </div>
-        </div>
+        </header>
         <!-- Sidebar Overlay (mobile backdrop) -->
         <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
 
@@ -581,21 +552,20 @@
                             <select class="namespace-select" id="namespace-select" onchange="onNamespaceChange()">
                                 <option value="">All Namespaces</option>
                             </select>
-                            <button class="refresh-btn" onclick="refreshData()">↻ Refresh</button>
+                            <button class="refresh-btn" onclick="refreshData()">새로고침</button>
                         </div>
                     </div>
                     <div class="filter-bar">
-                        <span style="font-size: 12px; color: var(--text-secondary);">Filter:</span>
-                        <input type="text" class="filter-input" id="filter-input" placeholder="Type to filter..."
-                            onkeyup="handleFilter(event)">
+                        <input type="text" class="filter-input" id="filter-input" placeholder="이름·네임스페이스 검색"
+                            aria-label="리소스 검색" onkeyup="handleFilter(event)">
                         <button class="filter-toggle-btn" id="column-filter-toggle" onclick="toggleColumnFilters()"
-                            title="Toggle column filters (Ctrl+F)">
-                            <span>⊞</span> Columns
+                            title="컬럼 필터 (Ctrl+F)">
+                            <span>⊞</span> 컬럼
                         </button>
                         <div id="filter-chips"></div>
                         <div class="active-filters" id="active-column-filters"></div>
-                        <span class="filter-shortcut-hint" style="font-size: 11px; color: var(--text-secondary); margin-left: auto;">/ filter |
-                            Ctrl+F columns</span>
+                        <span class="filter-shortcut-hint" style="font-size: 12px; color: var(--text-3); margin-left: auto;">/ 검색 |
+                            Ctrl+F 컬럼</span>
                     </div>
                     <div class="table-container">
                         <table>
@@ -696,14 +666,19 @@
 
                 <!-- Overview Container -->
                 <div class="custom-view-container" id="overview-container" style="display:none;">
-                    <div class="custom-view-toolbar">
-                        <h2>Today's Cluster</h2>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <span class="overview-context" id="overview-context"
-                                style="color:var(--text-secondary);font-size:12px;"></span>
-                            <button onclick="loadOverviewData()"
-                                style="padding:6px 12px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);cursor:pointer;">Refresh</button>
+                    <div class="custom-view-toolbar page-head">
+                        <div>
+                            <h1>오늘의 클러스터</h1>
+                            <p class="page-date"><span class="overview-context" id="overview-context"></span></p>
                         </div>
+                        <div class="health" role="img" aria-label="클러스터 건강 점수">
+                            <div class="health-ring">
+                                <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="var(--border)" stroke-width="4"/><circle id="health-ring-progress" cx="27" cy="27" r="23" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>
+                                <span class="health-num" id="health-score-num">–</span>
+                            </div>
+                            <div><div class="health-label">건강 점수</div><div class="health-state" id="health-score-state">확인 중</div></div>
+                        </div>
+                        <button class="btn small overview-refresh-btn" onclick="loadOverviewData()">새로고침</button>
                     </div>
                     <div class="custom-view-body" id="overview-body">
                         <div class="overview-cards" id="overview-cards">
@@ -711,52 +686,52 @@
                                 <div class="overview-card-icon" style="background: var(--accent-green);">N</div>
                                 <div class="overview-card-content">
                                     <div class="overview-card-value" id="ov-nodes-ready">-/-</div>
-                                    <div class="overview-card-label">Nodes Ready</div>
+                                    <div class="overview-card-label">노드 Ready</div>
                                 </div>
                             </div>
                             <div class="overview-card">
                                 <div class="overview-card-icon" style="background: var(--accent-blue);">P</div>
                                 <div class="overview-card-content">
                                     <div class="overview-card-value" id="ov-pods-running">-/-</div>
-                                    <div class="overview-card-label">Pods Running</div>
+                                    <div class="overview-card-label">실행 중 파드</div>
                                 </div>
                             </div>
                             <div class="overview-card">
                                 <div class="overview-card-icon" style="background: var(--accent-purple);">D</div>
                                 <div class="overview-card-content">
                                     <div class="overview-card-value" id="ov-deploy-healthy">-/-</div>
-                                    <div class="overview-card-label">Deployments Healthy</div>
+                                    <div class="overview-card-label">정상 디플로이먼트</div>
                                 </div>
                             </div>
                             <div class="overview-card">
                                 <div class="overview-card-icon" style="background: var(--accent-cyan);">NS</div>
                                 <div class="overview-card-content">
                                     <div class="overview-card-value" id="ov-namespaces">-</div>
-                                    <div class="overview-card-label">Namespaces</div>
+                                    <div class="overview-card-label">네임스페이스</div>
                                 </div>
                             </div>
                         </div>
                         <div class="overview-sections home-sections">
                             <div class="overview-section home-approvals-section">
-                                <h3>Pending Approvals <span class="home-count" id="home-approvals-count"></span></h3>
+                                <h3>승인 대기 <span class="home-count" id="home-approvals-count"></span></h3>
                                 <div class="home-list" id="home-approvals">
-                                    <p class="home-empty">Loading approvals...</p>
+                                    <p class="home-empty">승인 요청을 불러오는 중…</p>
                                 </div>
                             </div>
                             <div class="overview-section">
-                                <h3>Anomalies</h3>
+                                <h3>이상 징후</h3>
                                 <div class="home-list" id="home-anomalies">
                                     <p class="home-empty">Loading anomalies...</p>
                                 </div>
                             </div>
                             <div class="overview-section">
-                                <h3>Recent AI Activity</h3>
+                                <h3>최근 AI 행동</h3>
                                 <div class="home-list" id="home-ai-activity">
                                     <p class="home-empty">Loading AI activity...</p>
                                 </div>
                             </div>
                             <div class="overview-section">
-                                <h3>Quick Actions</h3>
+                                <h3>빠른 이동</h3>
                                 <div class="overview-actions">
                                     <button class="overview-action-btn" onclick="switchResource('pods')">Pods</button>
                                     <button class="overview-action-btn"
