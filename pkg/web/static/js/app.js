@@ -767,9 +767,53 @@ async function init() {
     }
 }
 
+// #156: cluster context selection on the login screen.
+// /api/contexts requires auth, so the selector is populated from the
+// previous session's cache and the choice is applied right after login.
+function isProdContextName(name) {
+    return /(^|[-_/])(prod|production)([-_/]|$)/i.test(name || '');
+}
+
+function renderLoginContextSelector() {
+    const wrap = document.getElementById('login-context');
+    const select = document.getElementById('login-context-select');
+    if (!wrap || !select) return;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('k13d_contexts_cache') || 'null'); } catch (e) { /* ignore */ }
+    const contexts = (cached && cached.contexts) || [];
+    if (!contexts.length) { wrap.hidden = true; return; }
+    const preferred = localStorage.getItem('k13d_preferred_context') || cached.currentContext || '';
+    select.innerHTML = contexts.map(ctx =>
+        `<option value="${escapeHtml(ctx.name)}"${ctx.name === preferred ? ' selected' : ''}>${escapeHtml(ctx.name)}${isProdContextName(ctx.name) ? ' (production)' : ''}</option>`
+    ).join('');
+    wrap.hidden = false;
+    onLoginContextChange(select.value);
+}
+
+function onLoginContextChange(name) {
+    if (name) localStorage.setItem('k13d_preferred_context', name);
+    const warn = document.getElementById('login-context-warning');
+    if (warn) warn.hidden = !isProdContextName(name);
+}
+
+async function applyPreferredContextAfterLogin() {
+    const preferred = localStorage.getItem('k13d_preferred_context');
+    if (!preferred || typeof switchClusterContext !== 'function') return;
+    try {
+        const resp = await fetchWithAuth('/api/contexts');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data.currentContext && data.currentContext !== preferred &&
+            (data.contexts || []).some(c => c.name === preferred)) {
+            await switchClusterContext(preferred);
+        }
+    } catch (e) { console.warn('Preferred context apply failed:', e); }
+}
+
 async function showLogin() {
     document.getElementById('login-page').style.display = 'flex';
     document.getElementById('app').classList.remove('active');
+    renderLoginContextSelector();
 
     // Use server-injected auth mode if available (instant, no fetch needed)
     if (window.__AUTH_MODE__) {
@@ -904,6 +948,7 @@ function showApp() {
         });
     }
     loadClusterContexts();
+    applyPreferredContextAfterLogin();
     loadNamespaces();
     showOverviewPanel();
     initMobileNavSections();
