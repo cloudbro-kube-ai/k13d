@@ -1,0 +1,2092 @@
+/**
+ * k13d mockup overlay (v1.2 UI refresh)
+ *
+ * Restyles the existing shell/components to the full-screen mockup
+ * (~/workspace/user/files/k13d________________2.html) without renaming
+ * any class. MUST be loaded last in the CSS bundle (after views/*):
+ * overrides rely on source order at equal specificity, plus an
+ * `html[data-theme]` prefix where an earlier file used the more
+ * specific `html[data-theme="light"] .x` form. No !important here —
+ * if a rule below loses, raise its specificity, don't force it.
+ *
+ * Mockup traits applied throughout: flat solid surfaces (no
+ * gradients/glow/blur), 1px borders, radius 6/7/8/10, body 14px,
+ * neutral active nav (panel-3), accent reserved for primary actions,
+ * selection and focus.
+ */
+
+/* ================================================================== */
+/* Base                                                                */
+/* ================================================================== */
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.55;
+    letter-spacing: 0;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
+::selection {
+    background: var(--selection-bg);
+    color: var(--text);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--code);
+    overflow-wrap: anywhere;
+}
+
+kbd, .shortcut-key, .search-shortcut {
+    font-family: var(--sans);
+    font-size: 11.5px;
+    color: var(--text-2);
+    background: var(--panel-3);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0 5px;
+    line-height: 1.7;
+}
+
+/* Scrollbars: thin, flat, no accent hover */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--panel-3) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--panel-3);
+    border: 2px solid transparent;
+    border-radius: 99px;
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--border-strong);
+    background-clip: padding-box;
+}
+
+html[data-theme] .sidebar::-webkit-scrollbar-thumb,
+html[data-theme] .ai-messages::-webkit-scrollbar-thumb {
+    background: var(--panel-3);
+}
+
+html[data-theme] .sidebar::-webkit-scrollbar-thumb:hover,
+html[data-theme] .ai-messages::-webkit-scrollbar-thumb:hover {
+    background: var(--border-strong);
+}
+
+/* ================================================================== */
+/* Shell: app frame, top bar, sidebar, logo, nav                       */
+/* ================================================================== */
+
+.app-container {
+    background: var(--bg);
+}
+
+.main-container, .content-wrapper {
+    min-width: 0;
+}
+
+/* Top bar = mockup .topbar (52px, --bg-2, hairline bottom border).
+   min-height instead of height: the bar still wraps on narrow widths. */
+html[data-theme] .top-bar {
+    min-height: 52px;
+    padding: 6px 18px;
+    gap: 12px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+}
+
+html[data-theme] .top-bar::before {
+    content: none;
+    background: none;
+}
+
+/* Sidebar = mockup .sidebar (212px rail, --bg-2) */
+html[data-theme] .sidebar {
+    width: 212px;
+    min-width: 212px;
+    background: var(--bg-2);
+    border-right: 1px solid var(--border);
+}
+
+.sidebar.collapsed {
+    width: 64px;
+    min-width: 64px;
+}
+
+.sidebar-overlay {
+    background: var(--overlay-bg);
+}
+
+.sidebar-mobile-header {
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.sidebar-mobile-header .sidebar-mobile-title {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sidebar-close-btn {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text-2);
+    background: var(--panel);
+}
+
+.sidebar-close-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--panel-2);
+}
+
+/* Logo / brand = mockup .brand + .brand-mark */
+.sidebar-logo-container {
+    padding: 14px 12px 8px;
+    border-bottom: none;
+}
+
+.sidebar-logo, .logo {
+    gap: 9px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    background: none;
+    -webkit-background-clip: initial;
+    -webkit-text-fill-color: currentColor;
+    background-clip: initial;
+}
+
+.sidebar-logo-icon {
+    width: 26px;
+    height: 26px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sidebar-logo-text {
+    line-height: 1.25;
+}
+
+/* Nav = mockup .nav-label + .nav-item.
+   Active is neutral (panel-3 + primary text), not accent-tinted,
+   and the left accent bar / slide-in wash are removed. */
+.sidebar-nav {
+    padding: 4px 10px 14px;
+}
+
+.menu-group-title {
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-3);
+    padding: 12px 8px 5px;
+    border-radius: 6px;
+}
+
+.menu-group-title:hover {
+    color: var(--text);
+}
+
+.menu-group-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--text-3);
+}
+
+.menu-group-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.menu-group-title:hover .menu-group-icon {
+    color: var(--text-2);
+}
+
+.menu-group-arrow {
+    color: var(--text-3);
+}
+
+.menu-item, .nav-item {
+    gap: 9px;
+    min-height: 36px;
+    padding: 6px 8px;
+    margin: 0 0 1px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-2);
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+html[data-theme] .menu-item:hover,
+html[data-theme] .nav-item:hover {
+    background: var(--panel-2);
+    color: var(--text);
+    transform: none;
+}
+
+html[data-theme] .menu-item.active,
+html[data-theme] .nav-item.active {
+    background: var(--panel-3);
+    color: var(--text);
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.menu-item.active::before,
+.nav-item::before,
+.nav-item.active::after {
+    content: none;
+    background: none;
+}
+
+/* Menu items keep their dot marker (the inline SVG stays hidden as
+   before); the dot carries the only accent in the nav. */
+.menu-item-icon {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--text-3);
+    opacity: 1;
+    flex: none;
+}
+
+.menu-item:hover .menu-item-icon {
+    background: var(--text-2);
+}
+
+.menu-item.active .menu-item-icon {
+    background: var(--accent);
+}
+
+/* Count = mockup .nav-badge in its neutral (.zero) form; amber is
+   reserved for alert counts, which this generic count is not. */
+.menu-item-count, .nav-item .count {
+    margin-left: auto;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: inline-grid;
+    place-items: center;
+    background: var(--panel-3);
+    color: var(--text-2);
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+html[data-theme] .nav-item:hover .count,
+html[data-theme] .nav-item.active .count {
+    background: var(--panel-3);
+    color: var(--text-2);
+}
+
+.sidebar.collapsed .menu-item,
+.sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 8px 0;
+}
+
+/* Top-bar icon buttons (theme/settings/AI/logout/refresh/hamburger):
+   quiet ghost buttons, mockup .logout-btn / .copy-btn treatment */
+.sidebar-toggle-btn, .hamburger-btn {
+    width: 34px;
+    height: 34px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text-2);
+}
+
+.sidebar-toggle-btn:hover, .hamburger-btn:hover {
+    background: var(--panel-2);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.sidebar-toggle-btn.active, .hamburger-btn.active {
+    background: var(--panel-3);
+    color: var(--text);
+}
+
+.logout-btn, .refresh-btn, .ai-header-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--text-3);
+    padding: 6px 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logout-btn:hover, .refresh-btn:hover, .ai-header-btn:hover {
+    background: var(--panel-2);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.ai-header-toggle.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.user-info {
+    gap: 6px;
+}
+
+/* User / team badges = mockup .tag + operator row */
+.user-badge, .header-team-badge {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    padding: 4px 11px;
+}
+
+.header-team-text {
+    background: none;
+    -webkit-background-clip: initial;
+    -webkit-text-fill-color: currentColor;
+    background-clip: initial;
+    color: var(--text-2);
+}
+
+/* Cluster switcher = mockup .cluster-btn + .cluster-menu */
+.cluster-switcher-btn {
+    gap: 8px;
+    min-height: 36px;
+    padding: 5px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.cluster-switcher-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--panel);
+}
+
+.cluster-dropdown {
+    min-width: 252px;
+    margin-top: 6px;
+    padding: 5px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+
+.cluster-dropdown-header {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--text-3);
+    padding: 7px 9px 4px;
+}
+
+.cluster-dropdown-item {
+    min-height: 38px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13.5px;
+}
+
+.cluster-dropdown-item:hover {
+    background: var(--panel-3);
+}
+
+.cluster-dropdown-item.active {
+    background: var(--accent-dim);
+    color: var(--text);
+    border-radius: 6px;
+}
+
+.cluster-dropdown-item.active .ctx-icon {
+    background: var(--accent);
+    box-shadow: none;
+}
+
+/* Health = mockup .policy-status with a flat 7px dot */
+.health-indicator {
+    gap: 8px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.health-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    flex: none;
+}
+
+.health-dot::after {
+    content: none;
+}
+
+.health-dot.ok { background: var(--green); box-shadow: none; }
+.health-dot.warning { background: var(--amber); box-shadow: none; }
+.health-dot.error { background: var(--red); box-shadow: none; }
+
+.auto-refresh-container {
+    gap: 8px;
+    color: var(--text-3);
+    font-size: 12.5px;
+}
+
+.last-refresh-time {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+/* Auto-refresh switch = mockup .switch */
+.auto-refresh-toggle {
+    width: 40px;
+    height: 23px;
+    flex: none;
+    background: var(--panel-3);
+    border: 1px solid var(--border-strong);
+    border-radius: 99px;
+    transition: background var(--transition-fast);
+}
+
+.auto-refresh-toggle::after {
+    top: 2px;
+    left: 2px;
+    width: 17px;
+    height: 17px;
+    border-radius: 99px;
+    background: var(--text-2);
+    transition: left var(--transition-fast), background var(--transition-fast);
+}
+
+.auto-refresh-toggle.active {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.auto-refresh-toggle.active::after {
+    left: 19px;
+    background: #ffffff;
+}
+
+/* Resize handle + AI panel chrome */
+html[data-theme] .resize-handle {
+    background: transparent;
+}
+
+html[data-theme] .resize-handle::before {
+    background: var(--border);
+}
+
+html[data-theme] .resize-handle:hover {
+    background: var(--accent-dim);
+}
+
+html[data-theme] .resize-handle:hover::before {
+    background: var(--accent);
+}
+
+html[data-theme] .ai-panel {
+    background: var(--bg-2);
+    border-left: 1px solid var(--border);
+}
+
+html[data-theme] .ai-panel::before {
+    content: none;
+    background: none;
+}
+
+html[data-theme] .ai-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+}
+
+.ai-header-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-2);
+}
+
+html[data-theme] .ai-messages {
+    background: transparent;
+}
+
+/* Chat bubbles flatten to mockup cards */
+.message-content {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+html[data-theme] .message.user .message-content {
+    background: var(--accent-dim);
+    border-color: transparent;
+    color: var(--text);
+}
+
+html[data-theme] .message.assistant .message-content {
+    background: var(--panel);
+    border-color: var(--border);
+}
+
+html[data-theme] .message-content pre {
+    background: var(--surface-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.message-content .resource-link {
+    color: var(--accent);
+}
+
+html[data-theme] .ai-input-container {
+    background: transparent;
+    border-top: 1px solid var(--border);
+}
+
+html[data-theme] .ai-input {
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.5;
+    padding: 11px 14px;
+}
+
+html[data-theme] .ai-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+    outline: none;
+}
+
+.ai-input::placeholder {
+    color: var(--text-3);
+}
+
+.ai-hint {
+    color: var(--text-3);
+    font-size: 12px;
+}
+
+/* ================================================================== */
+/* Page head / panel header                                            */
+/* ================================================================== */
+
+.main-panel {
+    min-width: 0;
+    background: var(--bg);
+}
+
+html[data-theme] .panel-header {
+    padding: 18px 24px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: none;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+/* Panel title = mockup .page-head h1 */
+.panel-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--text);
+    gap: 10px;
+}
+
+.resource-summary {
+    color: var(--text-2);
+    font-size: 13.5px;
+    gap: 14px;
+}
+
+.resource-summary .summary-count {
+    color: var(--text);
+    font-weight: 650;
+}
+
+.panel-actions {
+    gap: 8px;
+}
+
+.overview-panel {
+    padding: 26px 28px 56px;
+    background: var(--bg);
+}
+
+.guardrails-status {
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12.5px;
+    padding: 6px 18px;
+}
+
+.guardrails-indicator .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    box-shadow: none;
+}
+
+.guardrails-indicator.safe .dot { background: var(--green); }
+.guardrails-indicator.warning .dot { background: var(--amber); }
+.guardrails-indicator.danger .dot { background: var(--red); }
+
+.guardrails-limit {
+    color: var(--text-3);
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+/* ================================================================== */
+/* Buttons = mockup .btn / .btn.approve / .btn.reject / .btn.small     */
+/* ================================================================== */
+
+.btn {
+    min-height: 38px;
+    padding: 7px 16px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: none;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.btn:hover {
+    background: var(--panel-3);
+}
+
+.btn:disabled, .btn-primary:disabled, .btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Primary / approve: the one solid-accent button */
+.btn-primary, .btn-approve, .send-btn {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    color: #ffffff;
+    box-shadow: none;
+}
+
+.btn-primary:hover, .btn-approve:hover,
+.send-btn:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #ffffff;
+}
+
+.btn-approve {
+    padding: 7px 20px;
+}
+
+.send-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Secondary = default .btn; reject = ghost that turns red on hover */
+.btn-secondary {
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+}
+
+.btn-secondary:hover {
+    background: var(--panel-3);
+}
+
+.btn-reject, .ai-stop-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    color: var(--text-2);
+    box-shadow: none;
+}
+
+.btn-reject:hover, .ai-stop-btn:hover {
+    background: var(--panel-2);
+    border-color: var(--red);
+    color: var(--red);
+}
+
+/* Add = dashed empty-state affordance */
+.btn-add {
+    min-height: 38px;
+    padding: 7px 14px;
+    background: var(--panel);
+    border: 1px dashed var(--border-strong);
+    border-radius: 7px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.btn-add:hover {
+    background: var(--panel-2);
+    border-color: var(--text-3);
+    color: var(--text);
+}
+
+/* Small row / toolbar buttons = mockup .btn.small */
+.action-btn, .resource-action-btn, .pagination-btn,
+.filter-toggle-btn, .add-context-btn, .ai-expand-btn {
+    min-height: 30px;
+    padding: 4px 11px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: none;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.action-btn:hover, .resource-action-btn:hover,
+.pagination-btn:hover:not(:disabled), .filter-toggle-btn:hover,
+.add-context-btn:hover, .ai-expand-btn:hover {
+    background: var(--panel-3);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.action-btn.danger:hover {
+    background: var(--panel-2);
+    border-color: var(--red);
+    color: var(--red);
+}
+
+.filter-toggle-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Per-kind row-action tints collapse to the neutral small button;
+   the extra class in the selector outranks .resource-action-btn.x */
+.resource-actions .resource-action-btn {
+    background: var(--panel-2);
+    border-color: var(--border);
+    color: var(--text-2);
+}
+
+.resource-actions .resource-action-btn:hover {
+    background: var(--panel-3);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.pagination-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+html[data-theme] .pagination-container {
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    backdrop-filter: none;
+}
+
+.pagination-info {
+    color: var(--text-3);
+    font-size: 12.5px;
+}
+
+/* ================================================================== */
+/* Cards = mockup .card (panel, 1px border, radius 10, no shadow)      */
+/* ================================================================== */
+
+.overview-card, .metric-card, .summary-card, .metrics-stat-card,
+.node-health-card, .resource-card, .app-card, .gitops-card,
+.rbac-card, .healing-rule-card, .netpol-card, .home-approval-card,
+.pulse-card, .about-version-card, .security-overview-card,
+.cv-metric-card, .cv-external-client-card, .helm-detail-panel {
+    background: var(--panel);
+    background-color: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: none;
+}
+
+.security-overview-card {
+    border-style: dashed;
+    border-color: var(--border-strong);
+}
+
+.app-card:hover, .node-health-card:hover, .metrics-stat-card:hover,
+.home-approval-card:hover, .resource-card:hover,
+.gitops-card:hover, .rbac-card:hover {
+    border-color: var(--border-strong);
+    background: var(--panel);
+    transform: none;
+    box-shadow: none;
+}
+
+.metrics-stat-card::before {
+    content: none;
+}
+
+/* Card headings / labels = mockup .meta-label + .section-head */
+.overview-card-title, .metric-card h4, .summary-card .label,
+.metrics-stat-card .stat-label, .pulse-card-title {
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* Stat values stay neutral in the mockup; color is carried by the
+   status dot/label, not the number. */
+.summary-card .value, .metrics-stat-card .stat-value,
+.pulse-card-value, .overview-card-value {
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+}
+
+.summary-card .value.cpu, .summary-card .value.memory,
+.summary-card .value.pods, .summary-card .value.llm {
+    color: var(--text);
+}
+
+.overview-stat .stat-label {
+    color: var(--text-3);
+    font-size: 12.5px;
+}
+
+.overview-stat .stat-value {
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.metrics-stat-card .stat-trend.up { color: var(--green); }
+.metrics-stat-card .stat-trend.down { color: var(--red); }
+.metrics-stat-card .stat-trend.neutral { color: var(--text-3); }
+
+.overview-progress {
+    height: 6px;
+    background: var(--panel-3);
+    border-radius: 99px;
+}
+
+.overview-progress .progress-bar {
+    background: var(--accent);
+    border-radius: 99px;
+}
+
+.node-health-card .node-status {
+    width: 7px;
+    height: 7px;
+    box-shadow: none;
+}
+
+.node-health-card .node-status.healthy { background: var(--green); box-shadow: none; }
+.node-health-card .node-status.warning { background: var(--amber); box-shadow: none; }
+.node-health-card .node-status.critical { background: var(--red); box-shadow: none; }
+
+.llm-stat {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.llm-stat .value { color: var(--text); }
+.llm-stat .value.tokens { color: var(--green); }
+.llm-stat .value.cost { color: var(--amber); }
+
+/* ================================================================== */
+/* Badges, pills, status text = mockup .gate-pill / .status / .tag     */
+/* ================================================================== */
+
+/* Inline status text: dot + colored label, never a glow */
+.status-running, .status-active, .status-ready, .status-bound,
+.status-succeeded {
+    color: var(--green);
+    text-shadow: none;
+    font-weight: 600;
+}
+
+.status-pending, .status-containercreating, .status-updating {
+    color: var(--amber);
+    text-shadow: none;
+    font-weight: 600;
+}
+
+.status-failed, .status-error, .status-crashloopbackoff,
+.status-imagepullbackoff, .status-notready {
+    color: var(--red);
+    text-shadow: none;
+    font-weight: 600;
+}
+
+.status-unknown {
+    color: var(--text-3);
+    text-shadow: none;
+    font-weight: 600;
+}
+
+.resource-summary .status-succeeded { color: var(--green); }
+
+.ai-status-dot.connected { color: var(--green); text-shadow: none; }
+.ai-status-dot.disconnected { color: var(--red); text-shadow: none; }
+.ai-status-dot.checking { color: var(--amber); text-shadow: none; }
+
+/* Gate-style pills: panel-3 chip, semantic text, no border/tint wash */
+.topology-status-badge, .overview-status-badge, .status-pill,
+.home-badge, .gitops-badge, .rbac-role-badge, .role-badge,
+.app-card-badge, .preview-badge, .login-k8s-badge,
+.yaml-editor-badge, .pulse-event-badge, .cv-node-role-badge,
+.search-result-status, .approval-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-3);
+    border: none;
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: var(--text-2);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.6;
+    text-transform: none;
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+.topology-status-badge.running, .status-pill:not(.warning),
+.home-badge-access {
+    color: var(--green);
+}
+
+.topology-status-badge.pending, .status-pill.warning,
+.home-badge-write, .approval-category.write {
+    color: var(--amber);
+}
+
+.topology-status-badge.failed, .home-badge-dangerous,
+.approval-category.dangerous {
+    color: var(--red);
+}
+
+.topology-status-badge.succeeded {
+    color: var(--blue);
+}
+
+.topology-status-badge.unknown {
+    color: var(--text-3);
+}
+
+.status-pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--green);
+}
+
+.status-pill.warning .status-pill-dot {
+    background: var(--amber);
+}
+
+.overview-status-badge .status-dot {
+    width: 7px;
+    height: 7px;
+}
+
+/* AI badge = mockup agent chip */
+.ai-badge {
+    background: var(--panel-3);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    box-shadow: none;
+}
+
+/* Freshness indicator follows the same pill language */
+.data-freshness-indicator {
+    background: var(--panel-3);
+    border: none;
+    border-radius: 99px;
+    color: var(--text-2);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 2px 9px;
+}
+
+.data-freshness-indicator.live { background: var(--panel-3); color: var(--green); }
+.data-freshness-indicator.cached { background: var(--panel-3); color: var(--amber); }
+.data-freshness-indicator.refreshing { background: var(--panel-3); color: var(--accent); }
+.data-freshness-indicator.offline { background: var(--panel-3); color: var(--red); }
+
+/* Tags / chips = mockup .tag */
+.tag, .context-chip, .column-filter-chip, .app-resource-chip,
+.security-warning-chip, .log-pod-tag, .image-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.6;
+    padding: 2px 9px;
+    box-shadow: none;
+}
+
+.context-chip {
+    background: var(--panel-2);
+}
+
+.security-warning-chip {
+    color: var(--amber);
+    border-color: var(--amber);
+}
+
+/* Active filter chip: accent-dim, not a solid accent block */
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 99px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    padding: 2px 9px;
+}
+
+.filter-chip .remove, .column-filter-chip .remove-col-filter,
+.context-chip .remove {
+    color: inherit;
+    opacity: 0.7;
+}
+
+.filter-chip .remove:hover, .column-filter-chip .remove-col-filter:hover,
+.context-chip .remove:hover {
+    opacity: 1;
+    color: inherit;
+}
+
+/* ================================================================== */
+/* Tables = mockup table.data inside .table-wrap                       */
+/* ================================================================== */
+
+.table-container {
+    padding: 18px 24px 28px;
+    background: var(--bg);
+}
+
+table {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13.5px;
+    box-shadow: none;
+}
+
+th {
+    background: var(--panel-2);
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+th:hover {
+    background: var(--panel-3);
+    color: var(--text-2);
+}
+
+th .sort-icon {
+    color: var(--text-3);
+}
+
+td {
+    padding: 7px 14px;
+    color: var(--text-2);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+tr:hover, tbody tr:hover {
+    background: var(--panel-2);
+}
+
+tr:hover td {
+    color: var(--text-2);
+}
+
+tr.selected, #table-body tr.selected {
+    background: var(--accent-dim);
+    box-shadow: none;
+}
+
+#table-body td:first-child {
+    color: var(--text);
+    font-weight: 550;
+}
+
+.column-filter-row th {
+    background: var(--panel-2);
+    padding: 6px 10px;
+}
+
+.column-filter-input {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 12.5px;
+}
+
+/* ================================================================== */
+/* Inputs / selects = mockup .field input + .select / .text-input      */
+/* ================================================================== */
+
+input, select, textarea {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13.5px;
+    padding: 7px 10px;
+    min-height: 38px;
+    box-shadow: none;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+input:hover, select:hover, textarea:hover {
+    border-color: var(--border-strong);
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+input::placeholder, textarea::placeholder {
+    color: var(--text-3);
+}
+
+input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--accent);
+    min-height: 0;
+    width: auto;
+    padding: 0;
+    box-shadow: none;
+}
+
+input[type="range"] {
+    accent-color: var(--accent);
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+select option {
+    background: var(--panel-2);
+    color: var(--text);
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-bottom: 6px;
+}
+
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 11px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.form-group input:hover, .form-group select:hover,
+.form-group textarea:hover {
+    border-color: var(--border-strong);
+}
+
+.form-group input:focus, .form-group select:focus,
+.form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+    outline: none;
+}
+
+/* Toolbar controls share the 38px mockup control height */
+.namespace-select, .refresh-interval-select, .page-size-select,
+.filter-input {
+    min-height: 38px;
+    padding: 7px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13.5px;
+}
+
+.namespace-select:hover, .refresh-interval-select:hover,
+.page-size-select:hover, .filter-input:hover {
+    border-color: var(--border-strong);
+}
+
+.namespace-select:focus, .refresh-interval-select:focus,
+.page-size-select:focus, .filter-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+    outline: none;
+}
+
+.refresh-interval-select, .page-size-select {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+}
+
+.filter-bar {
+    gap: 10px;
+    padding: 12px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+/* Global search = mockup .search-btn surface */
+.search-container {
+    min-width: 0;
+}
+
+.global-search {
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 12px 5px 34px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13.5px;
+}
+
+.global-search:hover {
+    border-color: var(--border-strong);
+}
+
+.global-search:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+    outline: none;
+}
+
+.global-search::placeholder {
+    color: var(--text-3);
+}
+
+.search-icon {
+    color: var(--text-3);
+}
+
+.search-shortcut {
+    right: 8px;
+}
+
+/* Settings rows = mockup .setting-row */
+.settings-section h4 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.settings-row {
+    padding: 14px 0;
+}
+
+.settings-row + .settings-row {
+    border-top: 1px solid var(--border);
+}
+
+.settings-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.settings-description {
+    color: var(--text-3);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.settings-row select, .settings-section select {
+    min-height: 38px;
+    padding: 7px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 13.5px;
+}
+
+.settings-row select:hover, .settings-section select:hover {
+    border-color: var(--border-strong);
+}
+
+.settings-row select:focus, .settings-section select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+    outline: none;
+}
+
+.settings-row select option, .settings-section select option {
+    background: var(--panel-2);
+    color: var(--text);
+}
+
+/* ================================================================== */
+/* Tabs = mockup .tabs / .tab (underline, not pills)                   */
+/* ================================================================== */
+
+.tabs {
+    gap: 4px;
+    padding: 0 24px;
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.tab, .cv-drawer-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    margin-bottom: -1px;
+    padding: 8px 12px;
+    min-height: 38px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.tab:hover, .cv-drawer-tab:hover {
+    background: none;
+    color: var(--text);
+}
+
+.tab.active, .cv-drawer-tab.active {
+    background: none;
+    border-color: transparent;
+    border-bottom-color: var(--accent);
+    color: var(--text);
+    box-shadow: none;
+}
+
+/* Tabs inside overlays align to the overlay padding, not the page */
+.modal .tabs, #detail-modal .tabs {
+    padding: 0 20px;
+}
+
+.cv-details-drawer .tabs, .cv-drawer-tabs {
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* ================================================================== */
+/* Modal / drawer / dropdown / palette / toast                         */
+/* ================================================================== */
+
+.modal-overlay, .approval-modal {
+    background: var(--overlay-bg);
+    backdrop-filter: none;
+    padding: 16px;
+}
+
+.modal {
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+}
+
+.modal-header {
+    padding: 16px 20px;
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.modal-body {
+    padding: 20px;
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+.modal-footer {
+    gap: 10px;
+    padding: 14px 20px;
+    background: transparent;
+    border-top: 1px solid var(--border);
+}
+
+.modal-close {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-3);
+    font-size: 16px;
+}
+
+.modal-close:hover {
+    background: var(--panel-3);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+/* Detail drawer (resource-table.css turns #detail-modal into a
+   right-hand context panel; here it gets the mockup surface) */
+#detail-modal {
+    padding: 0;
+}
+
+#detail-modal .detail-modal {
+    background: var(--bg-2);
+    border-left: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+}
+
+.topology-detail-header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+}
+
+.topology-detail-body {
+    padding: 16px 20px;
+    color: var(--text-2);
+}
+
+.topology-detail-field {
+    font-size: 13.5px;
+    color: var(--text-2);
+}
+
+.topology-detail-close {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-3);
+}
+
+.topology-detail-close:hover {
+    background: var(--panel-3);
+    color: var(--text);
+}
+
+/* Cluster-visualizer drawer */
+.cv-details-drawer {
+    width: min(480px, 100vw);
+    background: var(--bg-2);
+    background-color: var(--bg-2);
+    border-left: 1px solid var(--border-strong);
+    backdrop-filter: none;
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+}
+
+.cv-drawer-header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+}
+
+.cv-drawer-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.cv-drawer-subtitle {
+    color: var(--text-3);
+    font-size: 12.5px;
+}
+
+.cv-drawer-body {
+    padding: 16px 20px;
+    color: var(--text-2);
+}
+
+.cv-close-drawer-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-3);
+}
+
+.cv-close-drawer-btn:hover {
+    background: var(--panel-3);
+    color: var(--text);
+}
+
+/* Approval gate = mockup approval card */
+.approval-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    padding: 20px;
+}
+
+.approval-box.dangerous {
+    border-color: var(--red);
+}
+
+.approval-title {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.approval-box.dangerous .approval-title {
+    color: var(--red);
+}
+
+.approval-command {
+    background: var(--surface-code);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--code);
+}
+
+.approval-buttons {
+    gap: 10px;
+}
+
+/* Search results dropdown = mockup palette list */
+.search-results {
+    margin-top: 6px;
+    padding: 5px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+}
+
+.search-result-item {
+    min-height: 42px;
+    padding: 8px 10px;
+    border-bottom: none;
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.search-result-item:hover {
+    background: var(--panel-3);
+}
+
+/* Kind chips lose their per-kind solid fills (extra class in the
+   selector outranks .search-result-kind.pod etc.) */
+.search-results .search-result-kind {
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+}
+
+.search-result-name {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.search-result-namespace {
+    color: var(--text-3);
+    font-size: 12.5px;
+}
+
+.search-no-results, .search-loading {
+    color: var(--text-3);
+    font-size: 13.5px;
+    padding: 20px 16px;
+    text-align: center;
+}
+
+/* Command palette = mockup .palette */
+.cmdk-overlay {
+    background: var(--overlay-bg);
+    padding: 12vh 16px 16px;
+}
+
+.cmdk-dialog {
+    max-width: 580px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+}
+
+.cmdk-input {
+    padding: 13px 16px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    color: var(--text);
+    font-size: 15.5px;
+    min-height: 0;
+    box-shadow: none;
+}
+
+.cmdk-input:focus {
+    border-bottom-color: var(--border);
+    box-shadow: none;
+}
+
+.cmdk-input::placeholder {
+    color: var(--text-3);
+}
+
+.cmdk-list {
+    padding: 7px;
+}
+
+.cmdk-group {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: none;
+    color: var(--text-3);
+    padding: 9px 10px 4px;
+}
+
+.cmdk-item {
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.cmdk-item.selected {
+    background: var(--panel-3);
+    color: var(--text);
+}
+
+.cmdk-item-group {
+    color: var(--text-3);
+    font-size: 12px;
+}
+
+.cmdk-empty {
+    color: var(--text-3);
+    font-size: 13.5px;
+    padding: 26px 16px;
+    text-align: center;
+}
+
+.cmdk-footer {
+    border-top: 1px solid var(--border);
+    color: var(--text-3);
+    font-size: 12px;
+    padding: 9px 16px;
+}
+
+/* Toast = mockup .toast */
+.ai-action-toast {
+    background: var(--panel-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 10px 16px;
+}
+
+/* Code / log surfaces = mockup pre.codeblock + .logbox */
+.yaml-content, .json-content, .log-content, pre.codeblock {
+    background: var(--surface-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--text-2);
+}
+
+.helm-detail-panel pre {
+    background: var(--surface-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--text-2);
+}
+
+/* ================================================================== */
+/* Responsive guards                                                   */
+/*                                                                     */
+/* This file loads last, so the desktop rules above would otherwise   */
+/* win over earlier files' media queries at equal specificity. The    */
+/* blocks below restate the narrow-width behavior (mockup breakpoints */
+/* adapted to the existing 768px drawer / 480px guards). The mockup's */
+/* automatic 64px icon rail at <=1240px is NOT applied: collapse is   */
+/* a manual toggle here (.sidebar.collapsed, already 64px), and an    */
+/* automatic rail would fight that state.                             */
+/* ================================================================== */
+
+@media (max-width: 1100px) {
+    .ai-panel {
+        width: 340px;
+        min-width: 280px;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Sidebar returns to a slide-over drawer */
+    html[data-theme] .sidebar,
+    html[data-theme] .sidebar.mobile-open {
+        width: min(280px, 85vw);
+        min-width: 0;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .menu-item, .nav-item {
+        min-height: 40px;
+    }
+
+    html[data-theme] .top-bar {
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    .logout-btn, .refresh-btn, .sidebar-toggle-btn, .hamburger-btn {
+        min-width: 40px;
+        min-height: 40px;
+    }
+
+    .health-indicator {
+        padding: 5px 8px;
+    }
+
+    html[data-theme] .panel-header {
+        padding: 14px 16px 12px;
+    }
+
+    .panel-title {
+        font-size: 18px;
+    }
+
+    .overview-panel {
+        padding: 20px 16px 44px;
+    }
+
+    .tabs {
+        padding: 0 16px;
+    }
+
+    .filter-bar {
+        padding: 10px 16px;
+    }
+
+    .table-container {
+        padding: 12px 16px 20px;
+        overflow-x: auto;
+    }
+
+    .ai-input {
+        padding: 11px 14px;
+    }
+}
+
+/* 360px guard: nothing in the shell may force horizontal scroll;
+   wide tables scroll inside .table-container instead. */
+@media (max-width: 480px) {
+    .app-container, .main-container, .content-wrapper, .main-panel {
+        min-width: 0;
+        max-width: 100vw;
+    }
+
+    html[data-theme] .top-bar {
+        padding: 8px 10px;
+    }
+
+    .search-container {
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .global-search {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .user-info {
+        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .user-badge {
+        max-width: 40vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cluster-dropdown {
+        min-width: min(252px, calc(100vw - 24px));
+    }
+
+    .search-results {
+        max-height: 60dvh;
+    }
+
+    html[data-theme] .panel-header {
+        padding: 12px;
+    }
+
+    .panel-title {
+        font-size: 17px;
+    }
+
+    .resource-summary {
+        font-size: 12.5px;
+        flex-wrap: wrap;
+    }
+
+    .panel-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .namespace-select, .filter-input {
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+    }
+
+    .tabs, .modal .tabs, #detail-modal .tabs {
+        padding: 0 12px;
+    }
+
+    .tab, .cv-drawer-tab {
+        padding: 8px 10px;
+    }
+
+    .filter-bar {
+        padding: 10px 12px;
+    }
+
+    .table-container {
+        padding: 10px 12px 16px;
+    }
+
+    /* Scroll the container, keep real table layout (supersedes the
+       display:block table guard in views/responsive.css) */
+    table {
+        display: table;
+        min-width: 620px;
+    }
+
+    th, td {
+        padding: 7px 10px;
+    }
+
+    .overview-panel {
+        padding: 18px 14px 40px;
+    }
+
+    .overview-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .overview-card, .metric-card, .summary-card, .metrics-stat-card,
+    .node-health-card, .resource-card, .app-card, .gitops-card,
+    .rbac-card, .healing-rule-card, .netpol-card, .home-approval-card,
+    .pulse-card, .about-version-card, .security-overview-card,
+    .cv-metric-card, .cv-external-client-card, .helm-detail-panel {
+        padding: 14px;
+        min-width: 0;
+    }
+
+    .btn {
+        padding: 7px 12px;
+    }
+
+    .approval-buttons .btn {
+        flex: 1;
+    }
+
+    /* 16px inputs prevent focus zoom on small phones */
+    input, select, textarea,
+    .form-group input, .form-group select, .form-group textarea,
+    .global-search, .namespace-select, .filter-input {
+        font-size: 16px;
+    }
+
+    .modal-overlay, .approval-modal {
+        padding: 12px;
+    }
+
+    .modal {
+        width: 100%;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .modal-header, .modal-footer {
+        padding: 14px 16px;
+    }
+
+    .modal-body {
+        padding: 16px;
+    }
+
+    .approval-box {
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        padding: 16px;
+    }
+
+    .cmdk-overlay {
+        padding: 12px;
+    }
+
+    #detail-modal .detail-modal, .cv-details-drawer {
+        width: 100vw;
+        max-width: 100vw;
+    }
+
+    .ai-panel {
+        width: 100vw;
+        min-width: 0;
+        max-width: 100vw;
+    }
+
+    .ai-action-toast {
+        max-width: calc(100vw - 24px);
+    }
+}
