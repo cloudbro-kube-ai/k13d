@@ -5,13 +5,15 @@ on:
     branches:
       - main
       - dev
+      - dev-v1.2
+      - 'feat/**'
       - 'codex/**'
       - 'feature/**'
       - 'fix/**'
       - 'docs/**'
       - 'refactor/**'
   pull_request:
-    branches: [main, dev]
+    branches: [main, dev, dev-v1.2]
 
 permissions:
   contents: read
