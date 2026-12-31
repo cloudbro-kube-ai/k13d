@@ -6,14 +6,20 @@ on:
       - main
       - dev
       - dev-v1.2
-      - 'feat/**'
-      - 'codex/**'
-      - 'feature/**'
-      - 'fix/**'
+    paths-ignore:
+      - 'site/**'
       - 'docs/**'
-      - 'refactor/**'
+      - '**.md'
   pull_request:
     branches: [main, dev, dev-v1.2]
+    paths-ignore:
+      - 'site/**'
+      - 'docs/**'
+      - '**.md'
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -49,7 +55,6 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    needs: lint
     env:
       CI: "true"
     steps:
