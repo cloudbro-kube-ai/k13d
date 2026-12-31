@@ -214,3 +214,10 @@
         min-width: 620px;
     }
 }
+
+/* #149: 360px overflow guards */
+@media (max-width: 480px) {
+    .search-container, .filter-input, .namespace-select { min-width: 0; flex-basis: 100%; }
+    table { display: block; overflow-x: auto; }
+    th, td { padding: 6px 8px; }
+}

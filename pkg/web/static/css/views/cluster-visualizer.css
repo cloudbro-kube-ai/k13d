@@ -4,14 +4,14 @@
 
 /* --- Local overrides for k13d theme variables --- */
 #cluster-viz-container {
-    --cv-primary: #8b5cf6;
-    --cv-success: #10b981;
-    --cv-warning: #f59e0b;
-    --cv-info: #3b82f6;
-    --cv-danger: #ef4444;
-    --cv-text-main: #f3f4f6;
-    --cv-text-muted: #9ca3af;
-    --cv-bg: #0b0f19;
+    --cv-primary: var(--accent-purple);
+    --cv-success: var(--status-ok);
+    --cv-warning: var(--status-warn);
+    --cv-info: var(--accent);
+    --cv-danger: var(--status-danger);
+    --cv-text-main: var(--bg-secondary);
+    --cv-text-muted: var(--text-muted);
+    --cv-bg: var(--bg-deep);
     --cv-bg-secondary: rgba(15, 22, 42, 0.6);
     --cv-bg-card: rgba(22, 30, 57, 0.65);
     --cv-border: rgba(255, 255, 255, 0.08);
@@ -149,7 +149,7 @@
 .cv-toggle-btn.active {
     background-color: rgba(139, 92, 246, 0.15);
     border-color: var(--cv-primary);
-    color: #d8b4fe;
+    color: var(--accent-purple);
 }
 
 /* === Legend === */
@@ -352,7 +352,7 @@
     padding: 2px 14px;
     font-size: 11px;
     font-weight: 600;
-    color: #d8b4fe;
+    color: var(--accent-purple);
     letter-spacing: 0.5px;
 }
 
@@ -398,7 +398,7 @@
 
 .cv-node-role-badge {
     background-color: rgba(139, 92, 246, 0.15);
-    color: #d8b4fe;
+    color: var(--accent-purple);
     border: 1px solid rgba(139, 92, 246, 0.3);
     font-size: 10px;
     padding: 2px 8px;
@@ -440,7 +440,7 @@
     position: absolute;
     top: -10px;
     left: 16px;
-    background-color: #161e39;
+    background-color: var(--bg-secondary);
     border: 1px solid var(--cv-border);
     border-radius: 4px;
     padding: 1px 10px;
@@ -451,12 +451,12 @@
 
 .cv-namespace-box.ns-default .cv-namespace-label {
     border-color: rgba(16, 185, 129, 0.3);
-    color: #6ee7b7;
+    color: var(--status-ok);
 }
 
 .cv-namespace-box.ns-kube-system .cv-namespace-label {
     border-color: rgba(59, 130, 246, 0.3);
-    color: #93c5fd;
+    color: var(--accent);
 }
 
 .cv-namespace-content {
@@ -582,7 +582,7 @@
     font-size: 10px;
     font-weight: 600;
     background-color: rgba(16, 185, 129, 0.1);
-    color: #a7f3d0;
+    color: var(--status-ok);
     padding: 1px 6px;
     border-radius: 4px;
     border: 1px solid rgba(16, 185, 129, 0.2);
@@ -590,7 +590,7 @@
 
 .status-pill.warning {
     background-color: rgba(245, 158, 11, 0.1);
-    color: #fde68a;
+    color: var(--status-warn);
     border-color: rgba(245, 158, 11, 0.2);
 }
 
@@ -806,7 +806,7 @@
 .cv-action-button.primary {
     background-color: rgba(139, 92, 246, 0.2);
     border-color: var(--cv-primary);
-    color: #d8b4fe;
+    color: var(--accent-purple);
 }
 
 .cv-action-button.primary:hover {
@@ -815,7 +815,7 @@
 
 /* YAML/Logs viewer */
 .cv-pre {
-    background-color: #05070c;
+    background-color: var(--bg-deep);
     border: 1px solid var(--cv-border);
     border-radius: 8px;
     padding: 16px;
@@ -823,13 +823,13 @@
     font-family: 'Fira Code', 'Cascadia Code', monospace;
     font-size: 12px;
     line-height: 1.5;
-    color: #d1d5db;
+    color: var(--border-color);
     max-height: 500px;
 }
 
-.cv-yaml-key { color: #818cf8; }
-.cv-yaml-val { color: #34d399; }
-.cv-yaml-comment { color: #6b7280; font-style: italic; }
+.cv-yaml-key { color: var(--accent-purple); }
+.cv-yaml-val { color: var(--status-ok); }
+.cv-yaml-comment { color: var(--text-muted); font-style: italic; }
 
 .cv-log-line {
     margin-bottom: 6px;
@@ -837,12 +837,12 @@
     gap: 8px;
 }
 
-.cv-log-time { color: #6b7280; min-width: 80px; user-select: none; }
+.cv-log-time { color: var(--text-muted); min-width: 80px; user-select: none; }
 .cv-log-level { font-weight: 600; text-transform: uppercase; }
-.cv-log-level.info { color: #3b82f6; }
-.cv-log-level.warn { color: #fbbf24; }
-.cv-log-level.error { color: #f87171; }
-.cv-log-msg { color: #e5e7eb; word-break: break-all; }
+.cv-log-level.info { color: var(--accent); }
+.cv-log-level.warn { color: var(--status-warn); }
+.cv-log-level.error { color: var(--status-danger); }
+.cv-log-msg { color: var(--border-color); word-break: break-all; }
 
 /* SVG icon helper */
 .cv-icon {

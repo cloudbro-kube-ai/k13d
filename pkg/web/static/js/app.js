@@ -693,19 +693,24 @@ function onPageSizeChange() {
 }
 
 // Theme toggle (dark/light)
+// #149: themes reduced to light/dark; migrate legacy saved values.
+function normalizeTheme(theme) {
+    if (theme === 'dark' || theme === 'tokyo-night' || theme === 'production' || theme === 'staging' || theme === 'dev') return 'dark';
+    return 'light';
+}
 function initTheme() {
-    const saved = localStorage.getItem('k13d_theme') || 'ollama';
+    const saved = normalizeTheme(localStorage.getItem('k13d_theme'));
     document.documentElement.setAttribute('data-theme', saved);
     updateThemeIcon();
 }
 
 function toggleDarkMode() {
     const current = document.documentElement.getAttribute('data-theme');
-    const isLight = !current || current === 'ollama';
+    const isLight = current !== 'dark';
     if (isLight) {
-        applyTheme('tokyo-night');
+        applyTheme('dark');
     } else {
-        applyTheme('ollama');
+        applyTheme('light');
     }
     updateThemeIcon();
 }
@@ -716,7 +721,7 @@ function updateThemeIcon() {
     const btn = document.getElementById('theme-toggle-btn');
     
     const theme = document.documentElement.getAttribute('data-theme');
-    const isLight = !theme || theme === 'ollama';
+    const isLight = theme !== 'dark';
     
     if (lightIcon && darkIcon) {
         lightIcon.style.display = isLight ? 'none' : 'block';
