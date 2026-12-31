@@ -16,6 +16,7 @@ var CSSFiles = []string{
 	"css/layout.css",
 	"css/views.css",
 	"css/views/overview.css",
+	"css/views/resource-table.css",
 	"css/views/custom-views.css",
 	"css/views/settings.css",
 	"css/views/responsive.css",

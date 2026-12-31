@@ -4607,6 +4607,7 @@ function showResourceDetail(item) {
 
     document.getElementById('detail-modal').classList.add('active');
     switchDetailTab('overview');
+    loadDetailApprovals(item);
 }
 
 async function switchDetailTab(tab) {
@@ -4846,6 +4847,30 @@ function viewPodFromDetail(podName, namespace) {
 // Helper function to open log viewer directly (without row context)
 function openLogViewerDirect(podName, namespace) {
     openLogViewer(podName, namespace, ['default']);
+}
+
+
+// Related pending approvals for the context panel (#152).
+// Matches approvals whose command mentions this resource name;
+// the button jumps to Today's Cluster where they can be decided.
+async function loadDetailApprovals(item) {
+    const el = document.getElementById('detail-approvals');
+    if (!el || !item || !item.name) return;
+    el.className = 'detail-approvals';
+    el.innerHTML = '';
+    try {
+        const resp = await fetchWithAuth('/api/approvals', { silentErrors: true });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const related = (data.approvals || []).filter(a =>
+            (a.command || '').includes(item.name));
+        if (related.length === 0 || selectedResource !== item) return;
+        el.innerHTML = `<span>${related.length} pending approval(s) mention this resource.</span>` +
+            `<button onclick="closeDetail(); showOverviewPanel();">Review</button>`;
+        el.classList.add('visible');
+    } catch (e) {
+        // Approvals are optional context; stay hidden on error.
+    }
 }
 
 function closeDetail() {
@@ -5196,12 +5221,18 @@ function addRowClickHandlers() {
             return;
         }
 
-        // Left click - show detail modal (but not if clicking on action buttons)
+        // Name cell: full name as tooltip for ellipsis (#152)
+        const nameCell = row.querySelector('td:first-child');
+        if (nameCell && item.name) nameCell.title = item.name;
+
+        // Left click - show detail panel (but not if clicking on action buttons)
         row.onclick = (e) => {
             // Ignore clicks on action buttons or their container
             if (e.target.closest('.resource-actions') || e.target.closest('.resource-action-btn')) {
                 return;
             }
+            document.querySelectorAll('#table-body tr.selected').forEach(r => r.classList.remove('selected'));
+            row.classList.add('selected');
             showResourceDetail(item);
         };
 
