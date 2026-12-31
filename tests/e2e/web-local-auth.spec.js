@@ -186,7 +186,14 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await expect(page.locator('#timeline-container')).toBeVisible();
   await expect(page.locator('#timeline-body')).not.toContainText(/Failed:/i);
 
-  await page.getByText('Reports', { exact: true }).click();
+  // Reports is behind the experimental flag (#154); enable it and scope to the sidebar menu.
+  await page.evaluate(() => {
+    const prefs = JSON.parse(localStorage.getItem('k13d_experimental_features') || '{}');
+    if (!prefs.reports && window.toggleExperimentalFeature) {
+      window.toggleExperimentalFeature('reports');
+    }
+  });
+  await page.locator('.menu-item[data-experimental="reports"]').click();
   await expect(page.locator('#reports-modal')).toBeVisible();
   await page.getByRole('button', { name: 'Preview Report' }).click();
   await expect(page.locator('#report-status')).toContainText(/Generating report preview/i);
