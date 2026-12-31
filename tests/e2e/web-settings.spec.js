@@ -25,8 +25,8 @@ async function login(page) {
 }
 
 async function openSettings(page) {
-  // Language-agnostic: the button title is localized (data-i18n-title).
-  await page.locator('button[onclick="showSettings()"]').click();
+  // 설정 in the mockup sidebar (시스템); data-view is language-agnostic.
+  await page.locator('.nav-item[data-view="settings"]').click();
   await expect(page.locator('#settings-modal')).toBeVisible();
 }
 

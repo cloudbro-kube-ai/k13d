@@ -3,9 +3,14 @@
  * Cmd+K (macOS) / Ctrl+K (Windows·Linux) opens a fuzzy-search palette
  * for screen/resource navigation and common actions, from any screen.
  *
- * Navigation commands are built from the existing sidebar .menu-item
- * elements, so new menus (including dynamic CRD items) appear here
- * automatically and reuse the exact same click handlers.
+ * Navigation commands are built from the resource subnav .menu-item
+ * elements (#resource-subnav, the former sidebar menu groups) plus the
+ * mockup sidebar nav entries that have no subnav item (운영 게이트 /
+ * MCP 연결 / AI 대화), so new menus (including dynamic CRD items)
+ * appear here automatically and reuse the exact same click handlers.
+ * Subnav items are read from the DOM even while the subnav is hidden
+ * on non-cluster screens; clicking one navigates and shell-nav.js
+ * reveals the subnav again.
  */
 (function () {
     'use strict';
@@ -64,7 +69,7 @@
             run: function () { if (typeof showOverviewPanel === 'function') showOverviewPanel(); }
         });
 
-        document.querySelectorAll('.sidebar-nav .menu-item').forEach(function (item) {
+        document.querySelectorAll('#resource-subnav .menu-item').forEach(function (item) {
             var labelEl = item.querySelector('.menu-item-text');
             var label = (labelEl ? labelEl.textContent : item.textContent).trim();
             if (!label) return;
@@ -74,6 +79,22 @@
                 label: label,
                 group: groupTitleOf(item),
                 keywords: resource.replace(/[-_]/g, ' '),
+                run: function () { item.click(); }
+            });
+        });
+
+        document.querySelectorAll('#mainNav .nav-item').forEach(function (item) {
+            var view = item.getAttribute('data-view');
+            // 홈/리소스/토폴로지/설정 already have commands above or below.
+            if (['approvals', 'incident', 'policy', 'audit', 'mcp', 'chat'].indexOf(view) === -1) return;
+            var labelEl = item.querySelector('.nav-text');
+            var label = (labelEl ? labelEl.textContent : item.textContent).trim();
+            if (!label) return;
+            cmds.push({
+                id: 'nav:mv-' + view,
+                label: label,
+                group: view === 'mcp' || view === 'chat' ? '클러스터' : '운영 게이트',
+                keywords: view,
                 run: function () { item.click(); }
             });
         });
