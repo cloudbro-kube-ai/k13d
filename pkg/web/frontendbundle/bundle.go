@@ -34,6 +34,7 @@ var JSFiles = []string{
 	"js/icons.js",
 	"js/app.js",
 	"js/features/custom-views/shared.js",
+	"js/features/home.js",
 	"js/features/custom-views/metrics.js",
 	"js/features/custom-views/topology-tree.js",
 	"js/features/custom-views/applications.js",

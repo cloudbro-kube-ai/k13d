@@ -202,3 +202,180 @@
 }
 
 /* Light Theme Overrides removed - now using CSS variables */
+
+/* ============================================
+ * Home — "Today's Cluster" (#150)
+ * Token-only colors (#149). Sections stack on narrow screens.
+ * ============================================ */
+
+.home-sections {
+    align-items: start;
+}
+
+.home-count {
+    color: var(--status-warn);
+    font-size: var(--font-size-sm);
+}
+
+.home-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    max-height: 360px;
+    overflow-y: auto;
+    min-width: 0;
+}
+
+.home-empty {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    margin: 0;
+}
+
+.home-time {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    flex-shrink: 0;
+}
+
+.home-approval-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--status-warn);
+    border-radius: var(--radius-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.home-approval-head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.home-badge {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.home-badge-dangerous {
+    color: var(--status-danger);
+    border-color: var(--status-danger);
+}
+
+.home-badge-write {
+    color: var(--status-warn);
+    border-color: var(--status-warn);
+}
+
+.home-badge-access {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.home-approval-tool {
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.home-approval-command {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    background: var(--surface-code);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.home-approval-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.home-btn {
+    padding: 6px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.home-btn-approve:hover {
+    border-color: var(--status-ok);
+    color: var(--status-ok);
+}
+
+.home-btn-deny:hover {
+    border-color: var(--status-danger);
+    color: var(--status-danger);
+}
+
+.home-anomaly-item,
+.home-activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+    background: var(--bg-primary);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    min-width: 0;
+}
+
+.home-anomaly-dot,
+.home-activity-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+    background: var(--status-warn);
+}
+
+.home-anomaly-danger .home-anomaly-dot {
+    background: var(--status-danger);
+}
+
+.home-activity-dot.is-ok {
+    background: var(--status-ok);
+}
+
+.home-activity-dot.is-error {
+    background: var(--status-danger);
+}
+
+.home-anomaly-text,
+.home-activity-text {
+    color: var(--text-secondary);
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.home-activity-target {
+    color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+    .home-approval-actions .home-btn {
+        flex: 1;
+    }
+}
