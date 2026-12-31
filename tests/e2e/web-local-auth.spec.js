@@ -169,6 +169,13 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await page.evaluate(() => showOverviewPanel());
   await expect(page.locator('#overview-container')).toBeVisible();
 
+  // Applications is behind the experimental visualization flag (#154); enable it first.
+  await page.evaluate(() => {
+    const prefs = JSON.parse(localStorage.getItem('k13d_experimental_features') || '{}');
+    if (!prefs.visualization && window.toggleExperimentalFeature) {
+      window.toggleExperimentalFeature('visualization');
+    }
+  });
   await openCustomView(page, 'applications', '#applications-container', 'showApplicationsView');
 
   await openCustomView(page, 'topology', '#topology-container', 'showTopology');
