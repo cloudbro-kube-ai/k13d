@@ -21,7 +21,19 @@
  *  - provides shellNavResources() / shellNavChat() for the two nav
  *    entries that have no single existing entry point;
  *  - mirrors the topbar user badge / cluster name into the sidebar
- *    operator row and the PROD badge.
+ *    operator row and the PROD badge;
+ *  - shellNavChat() opens the mockup AI 대화 full-screen view: the
+ *    existing #ai-panel (streaming sendMessage, approval modal, chat
+ *    history, guardrails, context chips, debug/TUI) is stretched over
+ *    the content area with a mockup page-head (real model tag mirrored
+ *    from #ai-model-badge), 820px chat column, msg avatar/name
+ *    decoration, suggestion chips that send real questions, and the
+ *    mockup input row. The screen underneath is only hidden by the
+ *    body.chat-fullview CSS class, so leaving the view (any wrapped
+ *    navigation, or toggleAIPanel closing the panel) restores it
+ *    untouched. Opening the panel any other way (incident screen's
+ *    "AI에게 더 묻기", sidebar toggle, resource screens) keeps the
+ *    side-panel behavior exactly as before.
  *
  * Sync strategy: wrap the existing global navigation functions (they
  * are function declarations / window assignments, so internal bare-name
@@ -120,7 +132,7 @@
         var key = currentResourceKey();
         var subnav = document.getElementById('resource-subnav');
         if (subnav) {
-            var show = isClusterScreen(key);
+            var show = !chatFullView && isClusterScreen(key);
             subnav.classList.toggle('subnav-hidden', !show);
             subnav.setAttribute('aria-hidden', show ? 'false' : 'true');
         }
@@ -128,7 +140,10 @@
         // while either is open its nav entry wins, and closing it falls
         // back to the screen underneath via the observers below.
         if (settingsOpen()) { setActiveNav('settings'); return; }
-        if (chatNavLatched && aiPanelOpen()) { setActiveNav('chat'); return; }
+        if (chatFullView || (chatNavLatched && aiPanelOpen())) {
+            setActiveNav('chat');
+            return;
+        }
         var view = navViewFor(key);
         if (view) setActiveNav(view);
     }
@@ -137,8 +152,10 @@
     // nav; the panel is also open by default next to resource screens,
     // where 리소스 must stay active.
     var chatNavLatched = false;
+    var chatFullView = false;
 
     window.shellNavResources = function () {
+        exitChatFullView();
         chatNavLatched = false;
         var key = currentResourceKey();
         // Keep the resource kind the user was already looking at;
@@ -160,17 +177,306 @@
         syncShellNav();
     };
 
-    window.shellNavChat = function () {
-        // toggleAIPanel() has no force-open argument: only toggle when
-        // closed, otherwise just claim the active state and focus.
-        if (!aiPanelOpen() && typeof window.toggleAIPanel === 'function') {
-            window.toggleAIPanel();
+    /* -------- AI 대화 full-screen view (mockup #view-chat) -------- */
+
+    // Mockup suggestion chips, verbatim. Clicking one sends it as a
+    // real question through the existing sendMessage() flow.
+    var CHAT_SUGGESTIONS = [
+        '왜 payment-api가 OOMKilled 됐어?',
+        'checkout 큐 적체는 언제 해소될까?',
+        'api-gateway CrashLoopBackOff 원인 알려줘',
+        '인증서 만료 전에 뭘 해야 해?',
+        '지금 프로덕션에서 위험한 변경 있어?'
+    ];
+    var CHAT_PLACEHOLDER =
+        '클러스터에 대해 질문하세요 — 예: 왜 payment-api가 OOMKilled 됐어?';
+
+    var chatMovedNodes = []; // {node, placeholder} moved into the page-head
+    var chatSavedInput = null; // placeholder/rows/send label before full view
+    var chatSavedPanel = null; // panel display/mobile-open before full view
+
+    // Real configured model, mirrored from #ai-model-badge (updated by
+    // updateAIStatus() from /api/settings). Badge text is the model,
+    // its title is "provider: model"; the mockup tag reads
+    // "Provider · model". Never invent a value: before the status
+    // check lands the badge says "Loading..." and so does the tag.
+    function chatModelText() {
+        var badge = document.getElementById('ai-model-badge');
+        if (!badge) return '';
+        var model = badge.textContent.trim();
+        var title = (badge.getAttribute('title') || '').trim();
+        var sep = title.indexOf(': ');
+        if (sep > 0 && title.slice(sep + 2).trim() === model) {
+            var provider = title.slice(0, sep).trim();
+            provider = provider.charAt(0).toUpperCase() + provider.slice(1);
+            return provider + ' · ' + model;
         }
-        chatNavLatched = aiPanelOpen();
-        syncShellNav();
+        return model;
+    }
+
+    function chatUserName() {
+        var el = document.getElementById('operator-name') ||
+            document.getElementById('user-badge');
+        var name = el ? el.textContent.trim() : '';
+        return name || '사용자';
+    }
+
+    function syncChatModelTag() {
+        var tag = document.getElementById('chat-model-tag');
+        if (tag) tag.textContent = chatModelText();
+        var sub = chatModelText();
+        document.querySelectorAll('.msg-name-sub').forEach(function (el) {
+            el.textContent = sub;
+        });
+    }
+
+    // Mockup .msg decoration: who avatar (26px) + msg-name (+sub) in
+    // front of the existing .message-content. The content node itself
+    // is never reparented: streaming and showToolExecution() hold a
+    // reference to it and insert tool rows before it inside the
+    // message div. CSS indents content/tool rows by avatar+gap
+    // instead of a .msg-body wrapper. Decoration nodes are hidden
+    // outside the full-screen view, so the side panel is unchanged.
+    function decorateChatMessages() {
+        document.querySelectorAll(
+            '#ai-messages .message:not([data-chat-decorated])'
+        ).forEach(function (msg) {
+            msg.setAttribute('data-chat-decorated', '1');
+            var isUser = msg.classList.contains('user');
+            var name = isUser ? chatUserName() : 'k13d 어시스턴트';
+            var who = document.createElement('span');
+            who.className = 'who';
+            who.setAttribute('aria-hidden', 'true');
+            who.textContent = isUser ? name.charAt(0) : 'AI';
+            var nameEl = document.createElement('div');
+            nameEl.className = 'msg-name';
+            nameEl.textContent = name;
+            if (!isUser) {
+                var sub = document.createElement('span');
+                sub.className = 'msg-name-sub';
+                sub.textContent = chatModelText();
+                nameEl.appendChild(sub);
+            }
+            msg.insertBefore(nameEl, msg.firstChild);
+            msg.insertBefore(who, nameEl);
+        });
+        // Tool rows get the mockup gate-pill. The real verdict is not
+        // in the DOM; what is known is whether the tool ran or
+        // errored, so the pill says exactly that.
+        document.querySelectorAll(
+            '#ai-messages .tool-execution:not([data-chat-decorated])'
+        ).forEach(function (row) {
+            row.setAttribute('data-chat-decorated', '1');
+            var header = row.querySelector('.tool-header');
+            if (!header) return;
+            var failed = header.textContent.indexOf('❌') !== -1;
+            var pill = document.createElement('span');
+            pill.className = 'chat-gate-pill ' + (failed ? 'deny' : 'allow');
+            pill.textContent = failed ? '오류' : '실행됨';
+            header.appendChild(pill);
+        });
+    }
+
+    function autoGrowChatInput() {
         var input = document.getElementById('ai-input');
-        if (input && chatNavLatched) input.focus();
+        if (!input || !chatFullView) return;
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+    }
+
+    // Page-head + suggestion chips, injected once into #ai-panel.
+    // Both are display:none unless body.chat-fullview (mockup-screens.css).
+    function ensureChatChrome() {
+        var panel = document.getElementById('ai-panel');
+        if (!panel) return false;
+        if (!document.getElementById('chat-page-head')) {
+            var head = document.createElement('div');
+            head.className = 'chat-page-head';
+            head.id = 'chat-page-head';
+            head.innerHTML =
+                '<div><h1>AI 대화</h1>' +
+                '<p class="chat-page-desc">내장 어시스턴트 · 답변은 채팅이 ' +
+                '아니라 근거 카드로, 변경은 승인 버튼으로</p></div>' +
+                '<span class="chat-spacer"></span>' +
+                '<span class="chat-head-tools" id="chat-head-tools"></span>' +
+                '<button type="button" class="chat-model-tag" ' +
+                'id="chat-model-tag" title="모델 설정 열기"></button>';
+            var header = panel.querySelector('.ai-header');
+            if (header) panel.insertBefore(head, header);
+            else panel.insertBefore(head, panel.firstChild);
+            document.getElementById('chat-model-tag')
+                .addEventListener('click', function () {
+                    if (typeof window.openAIModelSettings === 'function') {
+                        window.openAIModelSettings();
+                    }
+                });
+            var tools = document.getElementById('chat-head-tools');
+            var newChat = document.createElement('button');
+            newChat.type = 'button';
+            newChat.className = 'chat-new-btn';
+            newChat.textContent = '새 채팅';
+            newChat.addEventListener('click', function () {
+                if (typeof window.createNewChat === 'function') {
+                    window.createNewChat();
+                }
+            });
+            tools.appendChild(newChat);
+        }
+        if (!document.getElementById('chat-suggest')) {
+            var suggest = document.createElement('div');
+            suggest.className = 'chat-suggest';
+            suggest.id = 'chat-suggest';
+            CHAT_SUGGESTIONS.forEach(function (text) {
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'suggest-chip';
+                chip.textContent = text;
+                chip.addEventListener('click', function () {
+                    var input = document.getElementById('ai-input');
+                    if (!input || typeof window.sendMessage !== 'function') return;
+                    input.value = text;
+                    window.sendMessage();
+                });
+                suggest.appendChild(chip);
+            });
+            var inputContainer = document.getElementById('ai-input-container');
+            if (inputContainer) panel.insertBefore(suggest, inputContainer);
+            else panel.appendChild(suggest);
+        }
+        var input = document.getElementById('ai-input');
+        if (input && !input.__chatAutoGrow) {
+            input.__chatAutoGrow = true;
+            input.addEventListener('input', autoGrowChatInput);
+        }
+        syncChatModelTag();
+        decorateChatMessages();
+        return true;
+    }
+
+    // Existing header controls (Chat/TUI mode, status dot, clear /
+    // history / debug / close) move into the page-head's right side
+    // as small buttons; placeholders mark where they return to.
+    function moveChatHeadTools() {
+        var tools = document.getElementById('chat-head-tools');
+        if (!tools || chatMovedNodes.length) return;
+        ['ai-mode-selector', 'ai-status-dot'].forEach(function (id) {
+            var node = document.getElementById(id);
+            if (!node || !node.parentNode) return;
+            var placeholder = document.createComment('chat-head:' + id);
+            node.parentNode.insertBefore(placeholder, node);
+            tools.insertBefore(node, tools.firstChild);
+            chatMovedNodes.push({ node: node, placeholder: placeholder });
+        });
+        var actions = document.querySelector('#ai-panel .ai-header-actions');
+        if (actions && actions.parentNode) {
+            // Expand-to-fullscreen is meaningless inside the full
+            // view; CSS hides it there and only there.
+            actions.querySelectorAll('button').forEach(function (btn) {
+                if ((btn.getAttribute('onclick') || '')
+                    .indexOf('toggleAiExpand') !== -1) {
+                    btn.classList.add('chat-fullview-hide');
+                }
+            });
+            var placeholder = document.createComment('chat-head:actions');
+            actions.parentNode.insertBefore(placeholder, actions);
+            tools.appendChild(actions);
+            chatMovedNodes.push({ node: actions, placeholder: placeholder });
+        }
+    }
+
+    function restoreChatHeadTools() {
+        chatMovedNodes.forEach(function (entry) {
+            if (entry.placeholder.parentNode) {
+                entry.placeholder.parentNode
+                    .insertBefore(entry.node, entry.placeholder);
+                entry.placeholder.remove();
+            }
+        });
+        chatMovedNodes = [];
+    }
+
+    function enterChatFullView() {
+        if (chatFullView) return;
+        if (!ensureChatChrome()) return;
+        chatFullView = true;
+        chatNavLatched = true;
+        document.body.classList.add('chat-fullview');
+        var panel = document.getElementById('ai-panel');
+        chatSavedPanel = {
+            display: panel.style.display,
+            mobileOpen: panel.classList.contains('mobile-open')
+        };
+        if (window.innerWidth <= 768) {
+            panel.classList.add('mobile-open');
+        } else {
+            panel.style.display = 'flex';
+        }
+        moveChatHeadTools();
+        var input = document.getElementById('ai-input');
+        var sendBtn = document.getElementById('send-btn');
+        if (input && !chatSavedInput) {
+            chatSavedInput = {
+                placeholder: input.getAttribute('placeholder'),
+                rows: input.getAttribute('rows'),
+                sendLabel: sendBtn ? sendBtn.textContent : null
+            };
+            input.setAttribute('placeholder', CHAT_PLACEHOLDER);
+            input.setAttribute('rows', '1');
+            input.setAttribute('aria-label', 'AI에게 질문');
+            if (sendBtn) sendBtn.textContent = '보내기';
+        }
+        autoGrowChatInput();
+        decorateChatMessages();
+        syncChatModelTag();
+        syncShellNav();
+    }
+
+    // forToggle: the wrapped toggleAIPanel() runs right after and
+    // flips the panel from open to closed, so leave it open here.
+    // Otherwise restore the panel state from before the full view;
+    // the navigation that follows may still override it (overview
+    // hides the panel, resource screens restore it per preference).
+    function exitChatFullView(forToggle) {
+        if (!chatFullView) return;
+        chatFullView = false;
+        chatNavLatched = false;
+        document.body.classList.remove('chat-fullview');
+        restoreChatHeadTools();
+        var input = document.getElementById('ai-input');
+        var sendBtn = document.getElementById('send-btn');
+        if (input && chatSavedInput) {
+            if (chatSavedInput.placeholder === null) {
+                input.removeAttribute('placeholder');
+            } else {
+                input.setAttribute('placeholder', chatSavedInput.placeholder);
+            }
+            if (chatSavedInput.rows === null) input.removeAttribute('rows');
+            else input.setAttribute('rows', chatSavedInput.rows);
+            input.removeAttribute('aria-label');
+            input.style.height = '';
+            if (sendBtn && chatSavedInput.sendLabel !== null) {
+                sendBtn.textContent = chatSavedInput.sendLabel;
+            }
+            chatSavedInput = null;
+        }
+        var panel = document.getElementById('ai-panel');
+        if (panel && chatSavedPanel && !forToggle) {
+            panel.style.display = chatSavedPanel.display;
+            panel.classList.toggle('mobile-open', chatSavedPanel.mobileOpen);
+        }
+        chatSavedPanel = null;
+        syncShellNav();
+    }
+
+    window.shellNavChat = function () {
+        if (typeof window.closeMobileSidebar === 'function') {
+            window.closeMobileSidebar();
+        }
+        enterChatFullView();
+        var input = document.getElementById('ai-input');
+        if (input && chatFullView) input.focus();
     };
+    window.exitChatFullView = exitChatFullView;
 
     window.syncShellNav = syncShellNav;
 
@@ -188,8 +494,24 @@
             var original = window[name];
             if (typeof original !== 'function' || original.__shellNavWrapped) return;
             var wrapped = function () {
+                // Leaving for another screen exits the chat full view
+                // first (CSS-only hiding, so the target screen's own
+                // show/hide logic then runs on untouched inline
+                // styles). Settings is a modal over the chat and
+                // keeps it; toggleAIPanel from inside the full view
+                // (header close, sidebar toggle) exits and then
+                // closes the panel as it always did. Opening the
+                // panel from elsewhere (incident "AI에게 더 묻기")
+                // never enters the full view.
+                if (chatFullView && name !== 'showSettings' &&
+                    name !== 'closeSettings') {
+                    exitChatFullView(name === 'toggleAIPanel');
+                }
                 var result = original.apply(this, arguments);
-                if (name !== 'toggleAIPanel') chatNavLatched = false;
+                if (name !== 'toggleAIPanel' && name !== 'showSettings' &&
+                    name !== 'closeSettings') {
+                    chatNavLatched = false;
+                }
                 syncShellNav();
                 if (name === 'showAuditLogs') {
                     // Legacy audit container: no currentResource of its
@@ -275,8 +597,30 @@
             { attributes: true, attributeFilter: ['class', 'style'] }, syncShellNav);
         observe(document.getElementById('ai-panel'),
             { attributes: true, attributeFilter: ['class', 'style'] }, function () {
-                if (!aiPanelOpen()) chatNavLatched = false;
+                if (!aiPanelOpen()) {
+                    chatNavLatched = false;
+                    // Panel closed by a path that bypassed the wrapped
+                    // navigation: never leave a blank full view behind.
+                    if (chatFullView) exitChatFullView();
+                }
                 syncShellNav();
+            });
+        ensureChatChrome();
+        observe(document.getElementById('ai-messages'),
+            { childList: true, subtree: true }, decorateChatMessages);
+        observe(document.getElementById('ai-model-badge'),
+            { childList: true, characterData: true, subtree: true,
+              attributes: true, attributeFilter: ['title'] },
+            syncChatModelTag);
+        // TUI mode hides the input row (setAIMode); hide the chips too.
+        observe(document.getElementById('ai-tui-panel'),
+            { attributes: true, attributeFilter: ['style'] }, function () {
+                var tui = document.getElementById('ai-tui-panel');
+                var panel = document.getElementById('ai-panel');
+                if (tui && panel) {
+                    panel.classList.toggle('chat-tui-mode',
+                        tui.style.display !== 'none' && tui.style.display !== '');
+                }
             });
         observe(document.getElementById('user-badge'),
             { childList: true, characterData: true, subtree: true }, syncOperator);
