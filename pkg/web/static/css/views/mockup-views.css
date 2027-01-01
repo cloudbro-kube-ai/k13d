@@ -335,3 +335,36 @@
 @media (prefers-reduced-motion: reduce) {
     #mockup-view-container * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- incident detail (목업 동일 구성) ---------- */
+.mv-split.mv-incident-split { margin-top: 22px; }
+.mv-split.mv-incident-subsplit { grid-template-columns: 1fr 1fr; margin-top: 16px; }
+.mv-anomaly > svg { width: 15px; height: 15px; stroke: var(--mv-text-3); flex: none; }
+.mv-anomaly-title code, .mv-detail-title code {
+    font-family: var(--mv-mono); font-size: 0.92em; color: var(--mv-code);
+}
+.mv-evidence-link {
+    display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+    background: var(--mv-panel-2); border: 1px solid var(--mv-border); border-radius: 7px;
+    color: var(--mv-text); font-size: 13px; font-weight: 500; padding: 8px 11px;
+    margin-top: 7px; min-height: 40px; cursor: pointer; font-family: inherit;
+}
+.mv-evidence-link:hover { border-color: var(--mv-border-strong); }
+.mv-evidence-link svg { width: 14px; height: 14px; stroke: var(--mv-text-3); flex: none; }
+.mv-evidence-link > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mv-evidence-link .mv-src {
+    margin-left: auto; font-size: 12px; color: var(--mv-text-3);
+    font-weight: 400; white-space: nowrap;
+}
+.mv-status { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.mv-status.mv-ok { color: var(--mv-green); }
+.mv-status.mv-warn { color: var(--mv-amber); }
+.mv-status.mv-bad { color: var(--mv-red); }
+.mv-table tbody tr[data-mv-resource-jump] { cursor: pointer; }
+.mv-table tbody tr[data-mv-resource-jump]:hover { background: var(--mv-panel-2); }
+.mv-logbox .mv-err { color: var(--mv-red); }
+.mv-logbox .mv-warn-t { color: var(--mv-amber); }
+.mv-logbox .mv-dim { color: var(--mv-text-3); }
+@media (max-width: 1080px) {
+    .mv-split.mv-incident-subsplit { grid-template-columns: minmax(0, 1fr); }
+}
