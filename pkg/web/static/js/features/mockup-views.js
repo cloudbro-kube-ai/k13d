@@ -514,8 +514,7 @@
 
     function renderIncidentPage() {
         setBody(
-            pageHead('인시던트', 'Incident Mode · 알림에서 시작해 관련 리소스·로그·이벤트·최근 변경을 한 화면에 모읍니다',
-                '<button class="mv-btn mv-small" data-mv-action="incident-refresh">↻ 새로고침</button>') +
+            pageHead('인시던트', 'Incident Mode · 알림에서 시작해 관련 리소스·로그·이벤트·최근 변경을 한 화면에 모읍니다') +
             '<div id="mv-incident-body">' + loadingHtml('이벤트를 불러오는 중…') + '</div>'
         );
         loadIncidents();
@@ -548,19 +547,17 @@
         });
     }
 
-    function incidentStatStrip() {
-        var ov = state.incident.overview;
-        function diff(section, goodKey) {
-            if (!ov || !ov[section]) return '—';
-            return String(Math.max(0, (ov[section].total || 0) - (ov[section][goodKey] || 0)));
-        }
-        var crit = state.incident.items.filter(function (i) { return i.crit; }).length;
-        return '<div class="mv-stat-strip" aria-label="인시던트 요약 지표">' +
-            '<div class="mv-stat"><div class="mv-stat-value"><span class="mv-dot ' + (crit ? 'mv-red' : 'mv-green') + '"></span>' +
-            state.incident.items.length + '건</div><div class="mv-stat-label">Warning 이벤트 그룹 (심각 ' + crit + ')</div></div>' +
-            '<div class="mv-stat"><div class="mv-stat-value">' + diff('nodes', 'ready') + '</div><div class="mv-stat-label">NotReady 노드</div></div>' +
-            '<div class="mv-stat"><div class="mv-stat-value">' + diff('pods', 'running') + '</div><div class="mv-stat-label">Running 아닌 파드</div></div>' +
-            '<div class="mv-stat"><div class="mv-stat-value">' + diff('deployments', 'healthy') + '</div><div class="mv-stat-label">Unhealthy 디플로이먼트</div></div></div>';
+    var MV_ICON = {
+        chev: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+        file: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>',
+        chart: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>',
+        arrow: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    };
+
+    function incidentTitleHtml(item) {
+        var name = item.name || item.kind || '클러스터';
+        return '<code>' + esc(name) + '</code> ' + esc(item.reason);
     }
 
     function renderIncidents() {
@@ -576,55 +573,99 @@
         }
         var listHtml = items.length
             ? '<div class="mv-anomaly-list">' + items.map(function (item) {
+                var sub = [item.namespace ? item.namespace + ' 네임스페이스' : '',
+                    item.count > 1 ? item.count + '회 발생' : '', item.message]
+                    .filter(Boolean).join(' · ');
                 return '<button class="mv-anomaly' + (item.key === state.incident.selectedKey ? ' selected' : '') +
                     '" data-mv-incident-item="' + esc(item.key) + '">' +
                     '<span class="mv-sev ' + (item.crit ? 'mv-crit' : 'mv-warn') + '"><span class="mv-dot ' +
                     (item.crit ? 'mv-red' : 'mv-amber') + '"></span>' + (item.crit ? '심각' : '주의') + '</span>' +
-                    '<span class="mv-anomaly-main"><span class="mv-anomaly-title">' +
-                    esc(item.reason) + (item.name ? ' · ' + esc(item.name) : '') + '</span>' +
-                    '<span class="mv-anomaly-sub">' + esc([item.namespace, item.message].filter(Boolean).join(' · ')) + '</span></span>' +
-                    '<span class="mv-anomaly-age">' + esc(item.lastSeen) + (item.count > 1 ? ' · ' + item.count + '회' : '') + '</span></button>';
+                    '<span class="mv-anomaly-main"><span class="mv-anomaly-title">' + incidentTitleHtml(item) + '</span>' +
+                    '<span class="mv-anomaly-sub">' + esc(sub) + '</span></span>' +
+                    '<span class="mv-anomaly-age">' + esc(item.lastSeen) + '</span>' + MV_ICON.chev + '</button>';
             }).join('') + '</div>'
             : emptyHtml('열린 인시던트가 없습니다', 'Warning 이벤트가 없습니다. 클러스터가 조용합니다.');
 
         var selected = items.filter(function (i) { return i.key === state.incident.selectedKey; })[0];
-        body.innerHTML = incidentStatStrip() +
-            '<div class="mv-split">' +
+        body.innerHTML =
+            '<div class="mv-split mv-incident-split">' +
             '<div><div class="mv-section-head"><h2>열린 인시던트</h2>' +
             '<span class="mv-count-pill mv-neutral">' + items.length + '</span></div>' + listHtml +
-            '<div class="mv-ctx-card"><div class="mv-ctx-label">인시던트 메모리</div>' +
-            '<div class="mv-ctx-text">과거 장애와 해결책을 쌓아 다음 조사에서 재사용하는 기능은 ' +
-            '<strong>백엔드 연결 예정(v1.3)</strong>입니다.</div></div></div>' +
+            '<div class="mv-ctx-card" style="margin-top:16px"><div class="mv-ctx-label">인시던트 메모리</div>' +
+            '<div class="mv-ctx-text">과거 장애와 해결책이 로컬 SQLite에 쌓여 다음 조사에서 재사용됩니다. ' +
+            '이 기능은 <strong>백엔드 연결 예정(v1.3)</strong>이라 비슷한 사례 검색은 아직 표시되지 않습니다.</div></div></div>' +
             '<div>' + (selected ? incidentDetailHtml(selected)
                 : emptyHtml('선택된 인시던트가 없습니다', '왼쪽 목록에서 인시던트를 고르세요.')) + '</div></div>';
     }
 
+    function incidentResourceKey(kind) {
+        var map = { Pod: 'pods', Deployment: 'deployments', DaemonSet: 'daemonsets',
+            StatefulSet: 'statefulsets', ReplicaSet: 'replicasets', Job: 'jobs', CronJob: 'cronjobs',
+            Service: 'services', Ingress: 'ingresses', Node: 'nodes', Namespace: 'namespaces',
+            ConfigMap: 'configmaps', Secret: 'secrets', ServiceAccount: 'serviceaccounts',
+            PersistentVolume: 'persistentvolumes', PersistentVolumeClaim: 'pvcs', Event: 'events' };
+        return map[kind] || null;
+    }
+
     function incidentDetailHtml(item) {
-        var objectLabel = [item.kind, item.name].filter(Boolean).join('/');
-        var related = item.events.map(function (evt) {
-            return esc([evt.reason, evt.message, evt.lastSeen].filter(Boolean).join(' · '));
+        var objectLabel = [String(item.kind || '').toLowerCase(), item.name].filter(Boolean).join('/');
+        var describeCmd = 'kubectl' + (item.namespace ? ' -n ' + item.namespace : '') +
+            ' describe ' + (objectLabel || 'events');
+        var evidence = item.events.slice(0, 5).map(function (evt, i) {
+            var label = '이벤트 — ' + [evt.reason, evt.message].filter(Boolean).join(' · ');
+            return '<button class="mv-evidence-link" data-mv-action="incident-open-events">' +
+                (i === 0 ? MV_ICON.file : MV_ICON.chart) + '<span>' + esc(label) + '</span>' +
+                '<span class="mv-src">k8s events</span>' + MV_ICON.arrow + '</button>';
+        }).join('');
+        var related = state.incident.items.filter(function (i) {
+            return i.key === item.key || (item.namespace && i.namespace === item.namespace) ||
+                (item.name && i.name === item.name);
+        }).slice(0, 5);
+        var relatedRows = related.map(function (i) {
+            var label = [String(i.kind || '').toLowerCase(), i.name].filter(Boolean).join('/');
+            var resKey = incidentResourceKey(i.kind);
+            return '<tr' + (resKey ? ' data-mv-resource-jump="' + esc(resKey) + '"' : '') + '>' +
+                '<td class="mv-name" title="' + esc(label) + '"><code>' + esc(label) + '</code></td>' +
+                '<td>' + esc(i.namespace || '—') + '</td>' +
+                '<td><span class="mv-status ' + (i.crit ? 'mv-bad' : 'mv-warn') + '"><span class="mv-dot ' +
+                (i.crit ? 'mv-red' : 'mv-amber') + '"></span>' + esc(i.reason) +
+                (i.count > 1 ? ' · ' + i.count + '회' : '') + '</span></td></tr>';
+        }).join('');
+        var eventLines = item.events.map(function (evt) {
+            return esc([evt.lastSeen, 'Warning', evt.reason, objectLabel, evt.message]
+                .filter(Boolean).join('  '));
         }).join('\n');
         return '<div class="mv-card">' +
             '<div class="mv-approval-top"><span class="mv-sev ' + (item.crit ? 'mv-crit' : 'mv-warn') + '">' +
             '<span class="mv-dot ' + (item.crit ? 'mv-red' : 'mv-amber') + '"></span>' + (item.crit ? '심각' : '주의') + '</span>' +
-            '<span class="mv-approval-time">' + esc(objectLabel) + (item.namespace ? ' · ' + esc(item.namespace) : '') + '</span>' +
-            '<span class="mv-gate-pill mv-ask" style="margin-left:auto">Warning 이벤트</span></div>' +
-            '<h3 class="mv-detail-title">' + esc(item.reason) + (item.name ? ' — ' + esc(item.name) : '') + '</h3>' +
-            '<div class="mv-ctx-block"><dl class="mv-kv">' +
-            '<dt>대상</dt><dd><code>' + esc(objectLabel || '-') + '</code></dd>' +
-            '<dt>네임스페이스</dt><dd>' + esc(item.namespace || '-') + '</dd>' +
-            '<dt>발생 횟수</dt><dd>' + item.count + '회</dd>' +
-            '<dt>마지막 발생</dt><dd>' + esc(item.lastSeen || '-') + '</dd></dl></div>' +
-            '<div class="mv-ctx-block"><div class="mv-ctx-label">이벤트 메시지</div>' +
-            '<div class="mv-logbox">' + esc(item.message || '(메시지 없음)') + '</div></div>' +
-            (item.events.length > 1
-                ? '<div class="mv-ctx-block"><div class="mv-ctx-label">같은 대상의 이벤트 ' + item.events.length + '건</div>' +
-                  '<div class="mv-logbox">' + related + '</div></div>' : '') +
-            '<p class="mv-gate-note">AI 가설·제안 액션·승인 요청 연계는 백엔드 연결 예정(v1.3)입니다. ' +
-            '지금은 실제 이벤트 근거만 표시합니다.</p>' +
-            '<div class="mv-approval-foot"><span class="mv-req-meta">/api/k8s/events</span>' +
-            '<span class="mv-spacer"></span>' +
-            '<button class="mv-btn" data-mv-action="incident-open-events">Events 화면 열기</button></div></div>';
+            '<span class="mv-approval-time">' + esc(objectLabel) +
+            (item.lastSeen ? ' · ' + esc(item.lastSeen) : '') + '</span>' +
+            '<span class="mv-gate-pill mv-ask" style="margin-left:auto">조사 중 · AI 가설</span></div>' +
+            '<h3 class="mv-detail-title" style="margin-top:10px">' + incidentTitleHtml(item) + '</h3>' +
+            '<div class="mv-ctx-block"><div class="mv-ctx-label">AI 가설</div>' +
+            '<div class="mv-ctx-text">AI 가설 생성은 <strong>백엔드 연결 예정(v1.3)</strong>입니다. ' +
+            '지금은 실제 이벤트 근거만 표시합니다 — <strong>' + esc(objectLabel || '대상') + '</strong>에서 ' +
+            esc(item.reason) + ' 이벤트가 ' + item.count + '회 발생했고, 마지막 메시지는 “' +
+            esc(item.message || '(메시지 없음)') + '”입니다.</div></div>' +
+            '<div class="mv-ctx-block"><div class="mv-ctx-label">근거</div>' + evidence + '</div>' +
+            '<div class="mv-ctx-block"><div class="mv-ctx-label">제안 액션</div>' +
+            '<div class="mv-ctx-text"><strong>대상 상태 확인 (읽기 전용)</strong> — 변경 제안과 승인 요청 연계는 백엔드 연결 예정(v1.3)입니다.</div>' +
+            '<div class="mv-cmd"><code><span class="mv-prompt">$ </span>' + esc(describeCmd) + '</code>' +
+            '<button class="mv-copy-btn" data-mv-copy="' + esc(describeCmd) +
+            '" data-mv-copy-msg="명령을 복사했습니다." aria-label="명령 복사">' + MV_ICON.copy + '</button></div>' +
+            '<div class="mv-approval-foot" style="border-top:0;padding-top:12px;margin-top:4px">' +
+            '<span class="mv-req-meta">읽기 전용 조회라 정책 판정 ALLOW</span><span class="mv-spacer"></span>' +
+            '<button class="mv-btn" data-mv-action="incident-ask-chat">AI에게 더 묻기</button>' +
+            '<button class="mv-btn mv-approve" disabled title="백엔드 연결 예정 (v1.3)">승인 요청으로 보내기</button></div></div></div>' +
+            '<div class="mv-split mv-incident-subsplit">' +
+            '<div><div class="mv-section-head"><h2>관련 리소스</h2></div>' +
+            '<div class="mv-table-wrap"><table class="mv-table"><tbody>' + relatedRows + '</tbody></table></div>' +
+            '<div class="mv-section-head" style="margin-top:22px"><h2>최근 GitOps 변경</h2></div>' +
+            '<div class="mv-card"><div class="mv-ctx-text">GitOps 변경 이력 연결은 <strong>백엔드 연결 예정(v1.3)</strong>입니다.</div></div></div>' +
+            '<div><div class="mv-section-head"><h2>로그</h2><span class="mv-section-desc">Loki</span></div>' +
+            '<div class="mv-logbox">로그 수집 연결은 백엔드 연결 예정(v1.3)입니다.</div>' +
+            '<div class="mv-section-head" style="margin-top:22px"><h2>이벤트</h2></div>' +
+            '<div class="mv-logbox">' + eventLines + '</div></div></div>';
     }
 
     /* ---------------- 정책 (표시 전용) ---------------- */
@@ -941,7 +982,7 @@
     function onContainerClick(event) {
         var copyBtn = event.target.closest('[data-mv-copy]');
         if (copyBtn) {
-            copyText(copyBtn.getAttribute('data-mv-copy'));
+            copyText(copyBtn.getAttribute('data-mv-copy'), copyBtn.getAttribute('data-mv-copy-msg') || undefined);
             return;
         }
         var tab = event.target.closest('[data-mv-inbox-filter]');
@@ -962,6 +1003,13 @@
             renderIncidents();
             return;
         }
+        var jump = event.target.closest('[data-mv-resource-jump]');
+        if (jump) {
+            if (typeof window.switchResource === 'function') {
+                window.switchResource(jump.getAttribute('data-mv-resource-jump'));
+            }
+            return;
+        }
         var actionBtn = event.target.closest('[data-mv-action]');
         if (!actionBtn) return;
         var action = actionBtn.dataset.mvAction;
@@ -971,6 +1019,20 @@
         else if (action === 'incident-refresh') loadIncidents();
         else if (action === 'incident-open-events') {
             if (typeof window.switchResource === 'function') window.switchResource('events');
+        } else if (action === 'incident-ask-chat') {
+            var panel = document.getElementById('ai-panel');
+            var isOpen = panel && (panel.classList.contains('mobile-open') ||
+                (panel.style.display !== 'none' && window.innerWidth > 768));
+            if (!isOpen && typeof window.toggleAIPanel === 'function') window.toggleAIPanel();
+            var input = document.getElementById('ai-input');
+            var selected = state.incident.items.filter(function (i) {
+                return i.key === state.incident.selectedKey;
+            })[0];
+            if (input && selected) {
+                input.value = selected.reason + ' — ' + (selected.name || '') +
+                    ' 인시던트의 원인과 대응 순서를 알려줘';
+                input.focus();
+            }
         } else if (action === 'audit-refresh') loadAudit();
         else if (action === 'audit-export') exportAudit();
     }

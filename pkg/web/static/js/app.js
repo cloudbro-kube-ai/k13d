@@ -26,7 +26,7 @@ let currentNamespace = '';
 let isLoading = false;
 var authToken = localStorage.getItem('k13d_token');
 let currentUser = null;
-let sidebarCollapsed = localStorage.getItem('k13d_sidebar_collapsed') === 'true';
+let sidebarCollapsed = localStorage.getItem('k13d_sidebar_collapsed_v2') === 'true'; // default expanded; legacy key ignored
 let debugMode = localStorage.getItem('k13d_debug_mode') === 'true';
 let aiContextItems = []; // Resources added as context for AI
 let currentLanguage = localStorage.getItem('k13d_language') || 'en'; // Load from localStorage, default English
@@ -781,7 +781,7 @@ function renderLoginContextSelector() {
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem('k13d_contexts_cache') || 'null'); } catch (e) { /* ignore */ }
     const contexts = (cached && cached.contexts) || [];
-    if (!contexts.length) { wrap.hidden = true; return; }
+    if (!contexts.length) { wrap.hidden = false; select.innerHTML = '<option value="">기본 컨텍스트</option>'; return; }
     const preferred = localStorage.getItem('k13d_preferred_context') || cached.currentContext || '';
     select.innerHTML = contexts.map(ctx =>
         `<option value="${escapeHtml(ctx.name)}"${ctx.name === preferred ? ' selected' : ''}>${escapeHtml(ctx.name)}${isProdContextName(ctx.name) ? ' (production)' : ''}</option>`
@@ -811,7 +811,7 @@ async function applyPreferredContextAfterLogin() {
 }
 
 async function showLogin() {
-    document.getElementById('login-page').style.display = 'flex';
+    document.getElementById('login-page').style.display = 'grid';
     document.getElementById('app').classList.remove('active');
     renderLoginContextSelector();
 
@@ -930,7 +930,10 @@ function showApp() {
         // Hide logout button when auth is disabled
         document.getElementById('logout-btn').style.display = 'none';
     }
-    // Restore sidebar state
+    // Sidebar starts expanded unless the user collapsed it (v2 key)
+    if (!sidebarCollapsed) {
+        document.getElementById('sidebar').classList.remove('collapsed');
+    }
     if (sidebarCollapsed) {
         document.getElementById('sidebar').classList.add('collapsed');
         document.getElementById('hamburger-btn').classList.add('active');
@@ -5080,7 +5083,7 @@ function toggleSidebar() {
         sidebarCollapsed = !sidebarCollapsed;
         sidebar.classList.toggle('collapsed', sidebarCollapsed);
         if (toggleBtn) toggleBtn.classList.toggle('active', sidebarCollapsed);
-        localStorage.setItem('k13d_sidebar_collapsed', sidebarCollapsed);
+        localStorage.setItem('k13d_sidebar_collapsed_v2', sidebarCollapsed);
     }
 }
 

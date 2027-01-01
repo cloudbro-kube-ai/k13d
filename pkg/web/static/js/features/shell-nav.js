@@ -59,7 +59,8 @@
         'mv-incident': 'incident',
         'mv-policy': 'policy',
         'mv-audit': 'audit',
-        'mv-mcp': 'mcp'
+        'mv-mcp': 'mcp',
+        'mv-settings': 'settings'
     };
 
     function currentResourceKey() {
@@ -112,8 +113,11 @@
     }
 
     function settingsOpen() {
-        var modal = document.getElementById('settings-modal');
-        return !!modal && modal.classList.contains('active');
+        // Settings is a full-screen view now, not a modal: it is open
+        // while #settings-modal is displayed inside .content-wrapper.
+        var view = document.getElementById('settings-modal');
+        return !!view && view.style.display !== 'none' &&
+            getComputedStyle(view).display !== 'none';
     }
 
     function aiPanelOpen() {
@@ -546,7 +550,11 @@
         var badge = document.getElementById('cluster-prod-badge');
         if (!nameEl || !badge) return;
         // Same prod-context heuristic as isProdContextName in app.js.
-        badge.hidden = !/(^|[-_/])(prod|production)([-_/]|$)/i.test(nameEl.textContent.trim());
+        // 설정 > 화면 > 프로덕션 경고 표시를 끄면 배지도 숨긴다.
+        var prodWarnOff = false;
+        try { prodWarnOff = localStorage.getItem('k13d_prod_warn') === 'false'; } catch (e) { /* ignore */ }
+        badge.hidden = prodWarnOff ||
+            !/(^|[-_/])(prod|production)([-_/]|$)/i.test(nameEl.textContent.trim());
     }
 
     function observe(el, options, callback) {
@@ -586,7 +594,7 @@
             { attributes: true, attributeFilter: ['class'] }, syncClusterMenuAria);
 
         observe(document.getElementById('settings-modal'),
-            { attributes: true, attributeFilter: ['class'] }, syncShellNav);
+            { attributes: true, attributeFilter: ['class', 'style'] }, syncShellNav);
         observe(document.getElementById('ai-panel'),
             { attributes: true, attributeFilter: ['class', 'style'] }, function () {
                 if (!aiPanelOpen()) {

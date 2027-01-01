@@ -215,26 +215,22 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await page.getByRole('button', { name: 'Close reports' }).click();
   await expect(page.locator('#reports-modal')).toBeHidden();
 
-  // 설정 in the mockup sidebar (시스템) opens the settings modal.
+  // 설정 in the mockup sidebar (시스템) opens the full-screen settings view.
   await page.locator('.nav-item[data-view="settings"]').click();
   await expect(page.locator('#settings-modal')).toBeVisible();
-
-  await page.getByRole('tab', { name: 'AI' }).click();
-  await expect(page.locator('#settings-ai')).toBeVisible();
-  await expect(page.locator('#setting-llm-provider')).toHaveValue(expectedProvider);
+  await expect(page.locator('#settings-provider-grid .provider.selected')).toHaveAttribute('data-provider', expectedProvider);
   await expect.poll(async () => page.locator('#setting-llm-model').inputValue()).not.toBe('');
-  await page.selectOption('#setting-llm-provider', 'ollama');
+  await page.locator('#settings-provider-grid .provider[data-provider="ollama"]').click();
   await page.fill('#setting-llm-model', 'gpt-oss:20b');
   await page.evaluate(() => window.updateLLMToolSupportWarning && window.updateLLMToolSupportWarning());
   await expect(page.locator('#llm-tool-support-warning')).toContainText(/tools\/function calling/i);
 
-  await expect(page.locator('#admin-tab')).toBeVisible();
-  await page.locator('#admin-tab').click();
+  await page.locator('#settings-admin').scrollIntoViewIfNeeded();
   await expect(page.locator('#settings-admin')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'About' }).click();
+  await page.locator('#settings-about').scrollIntoViewIfNeeded();
   await expect(page.locator('#settings-about')).toBeVisible();
-  await page.getByRole('button', { name: 'Close settings' }).click();
+  await page.locator('.nav-item[data-view="dashboard"]').click();
   await expect(page.locator('#settings-modal')).toBeHidden();
 
   const aiPanel = page.locator('#ai-panel');
