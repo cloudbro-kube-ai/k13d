@@ -24,11 +24,15 @@
 </p>
 
 <p align="center">
+  <strong>English</strong> · <a href="README.ko.md">한국어</a>
+</p>
+
+<p align="center">
   <a href="https://cloudbro-kube-ai.github.io/k13d/"><strong>Official Docs</strong></a> ·
   <a href="https://github.com/cloudbro-kube-ai/k13d/releases"><strong>Download</strong></a> ·
   <a href="docs-site/docs/user-guide/web.md"><strong>Web UI Guide</strong></a> ·
   <a href="docs-site/docs/user-guide/tui.md"><strong>TUI Guide</strong></a> ·
-  <a href="docs-site/docs/ko/index.md"><strong>한국어</strong></a>
+  <a href="docs-site/docs/ko/index.md"><strong>한국어 문서</strong></a>
 </p>
 
 ---
@@ -62,10 +66,26 @@ your kubeconfig and cluster data stay on your machine.
 
 ## Web UI
 
-<!-- TODO(v1.2): replace with the new "Today's Cluster" home and topology screenshots -->
+### Today's Cluster (Home)
+
 <p align="center">
-  <img src="docs-site/docs/images/webui-full-screen.png" alt="Web UI Dashboard" width="100%">
+  <img src="docs-site/docs/images/webui-full-screen.png" alt="Web UI — Today's Cluster Home" width="100%">
 </p>
+
+### Revamped Console Screens
+
+| Screen | Preview |
+| --- | --- |
+| **Topology**<br>Resource relationships, traffic flow, Graph/Tree views, and live context panel | <img src="docs-site/docs/images/webui-topology-view-all.png" alt="Topology View" width="100%"> |
+| **Approval Inbox**<br>Review AI-proposed commands, dry-run diffs, rationale, and approve/deny in one place | <img src="docs-site/docs/images/webui-approvals.png" alt="Approval Inbox" width="100%"> |
+| **Incident Mode**<br>Unified incident triage with alerts, AI hypothesis, related resources, events, and live logs | <img src="docs-site/docs/images/webui-incident.png" alt="Incident Mode" width="100%"> |
+| **Resources**<br>Core Pods / Deployments / Services tabs + More dropdown for 22+ K8s kinds & sticky Context Panel | <img src="docs-site/docs/images/webui-resources.png" alt="Resources View" width="100%"> |
+| **Policy Gate**<br>Configure `ALLOW` / `ASK` / `DENY` tool-approval rules and production safeguards | <img src="docs-site/docs/images/webui-policy.png" alt="Policy Gate" width="100%"> |
+| **Audit Log**<br>Session-grouped audit trail of agent commands, approvers, and execution outcomes | <img src="docs-site/docs/images/webui-audit.png" alt="Audit Log" width="100%"> |
+| **MCP Connection**<br>Connect Claude Code, Cursor, Codex, and manage external MCP servers & exposed tools | <img src="docs-site/docs/images/webui-settings-mcp.png" alt="MCP Connection" width="100%"> |
+| **AI Chat**<br>Full-screen built-in AI assistant with cluster-aware prompts and approval-gated actions | <img src="docs-site/docs/images/webui-assistant-pannel.png" alt="AI Chat" width="100%"> |
+| **Settings (AI Providers & Theme)**<br>Per-provider isolated AI configs, active model switcher, Light/Dark theme, and auth status | <img src="docs-site/docs/images/webui-settings-llm.png" alt="Settings" width="100%"> |
+| **Login**<br>Local-first single-binary console login with cluster context selection | <img src="docs-site/docs/images/webui-login-page.png" alt="Login Page" width="100%"> |
 
 ## TUI
 
@@ -201,20 +221,41 @@ For configuration details, model profiles, storage paths, and example `config.ya
 
 ### Core — the daily operations surface
 
-- **Today's Cluster home** — what needs attention first: pending approvals,
-  anomalies, and recent AI actions, above the usual summary counts
-- **Command palette (Cmd+K / Ctrl+K)** — jump to any view or action by typing
-- **Approval queue** — AI tool calls and access requests waiting on your decision
-- **Resources** — Pods, Deployments, Services, and all resource kinds with
-  real-time status, logs (streaming, search, download), terminal, port-forwarding
-- **Topology** — graph visualization of resource relationships and traffic flow
-- **AI Assistant** — diagnose crashes, propose fixes, execute kubectl only
-  with your approval (see [AI Setup](#ai-setup-optional))
-- **MCP server** — expose cluster tools to external agents over stdio
-- **Helm** — release management, history, rollback
-- **GitOps status** — ArgoCD and Flux application sync state and revisions
-- **Multi-cluster** — list kubeconfig contexts and switch between clusters
-- **Light / dark themes** with a production-context warning treatment
+- **Today's Cluster home** — 2-column dashboard surfacing what needs attention
+  first: a weighted **Cluster Health Score** (Nodes Ready 40% · Healthy Pods
+  30% including completed `Succeeded` Job/CronJob pods · Healthy Deployments
+  30%) with a **hover breakdown popover** and **click-to-inspect deduction
+  details** in the sticky Context Panel, plus pending approvals, anomalies, and
+  recent AI actions
+- **Command palette (`Cmd+K` / `Ctrl+K`)** — jump to any view, resource, or
+  action by typing
+- **Approval Inbox** — review AI tool calls and access requests with command
+  previews, rationale, policy verdicts, and rollback guidance
+- **Incident Mode** — unified triage surface combining Warning events,
+  unhealthy workloads, related resources, and live pod logs
+- **Policy Gate** — live `ALLOW` / `ASK` / `DENY` tool-approval controls for
+  read-only, write, dangerous, and unknown commands with timeout and blocked
+  regex patterns
+- **Audit Log** — session-grouped history of every AI tool call, approver, and
+  execution outcome
+- **Resources** — focused `Pods` / `Deployments` / `Services` tabs plus a
+  grouped **More** dropdown covering all 22+ Kubernetes resource kinds and CRDs,
+  paired with a sticky inline **Context Panel** (status, events, streaming logs,
+  terminal, port-forwarding)
+- **Topology** — interactive **Graph** and **Tree** views of resource
+  relationships and traffic flow with fullscreen mode and live context panel
+- **Full-screen AI Chat** — diagnose crashes, inspect cluster state with
+  dynamic suggestions, and execute kubectl only with your approval (see
+  [AI Setup](#ai-setup-optional))
+- **MCP Connection** — manage external MCP servers/profiles and expose cluster
+  tools to external agents over stdio (`--mcp`)
+- **Per-provider AI Settings** — save credentials, endpoints, and default models
+  independently per AI provider (`llm_providers` in `config.yaml`) and switch
+  the active default model with one click without credential bleed
+- **Helm & GitOps status** — release management/rollback plus ArgoCD and Flux
+  application sync state
+- **Multi-cluster & themes** — switch kubeconfig contexts with Light / Dark
+  themes and a production-context warning treatment
 
 ### TUI — the same console in your terminal
 
@@ -239,11 +280,14 @@ safe-operations core:
 
 ### Roadmap
 
-- **v1.2 (now)** — calmer UI: design tokens, Today's Cluster home, command
-  palette, topology flow, experimental features moved out of the default surface
-- **v1.3 (gateway)** — MCP as a first-class citizen, policy gate
-  (allow/ask/deny), approval inbox, audit log viewer
-- **v2.0 (trust)** — incident mode, verify loop, incident memory, evaluation harness
+- **v1.2 (now)** — revamped calm console UI: Today's Cluster home with
+  interactive health score breakdown, sticky Context Panels across Home /
+  Resources / Topology, Approval Inbox, Incident Mode, Policy Gate, Audit Log,
+  MCP Connection, full-screen AI Chat, per-provider isolated AI settings,
+  command palette, and Graph/Tree topology views
+- **v1.3 (gateway)** — MCP as a first-class citizen, expanded Git-managed
+  `k13d-policy.yaml` policy engine, dry-run diff previews, and session replay
+- **v2.0 (trust)** — automated verify loop, incident memory, and evaluation harness
 
 |                          |  k13d   | k9s | Lens | kubectl |
 | ------------------------ | :-----: | :-: | :--: | :-----: |
@@ -259,7 +303,7 @@ safe-operations core:
 
 ## AI Setup (Optional)
 
-Configure in **Settings > AI** in the Web UI, or via environment:
+Configure multiple providers independently in **Settings > AI Providers** in the Web UI (each provider's API key, endpoint, and model are stored separately under `llm_providers` in `config.yaml`, with a one-click active model switcher and isolated connection testing/model discovery), or override via environment variables:
 
 ```bash
 # OpenAI
