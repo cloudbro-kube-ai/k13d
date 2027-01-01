@@ -28,7 +28,10 @@
         FEATURES.forEach(function (key) {
             document.body.classList.toggle('experimental-' + key, !!prefs[key]);
             var toggle = document.getElementById('setting-experimental-' + key);
-            if (toggle) toggle.classList.toggle('active', !!prefs[key]);
+            if (toggle) {
+                toggle.classList.toggle('active', !!prefs[key]);
+                toggle.setAttribute('aria-checked', String(!!prefs[key]));
+            }
         });
     }
 

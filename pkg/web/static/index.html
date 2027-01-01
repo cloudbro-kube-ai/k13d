@@ -1036,35 +1036,138 @@
         </div>
     </div>
 
-    <!-- Settings Modal -->
-    <div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true">
-        <div class="modal">
-            <div class="modal-header">
-                <h2 data-i18n="settings">Settings</h2>
-                <button class="modal-close" onclick="closeSettings()" aria-label="Close settings">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="tabs" role="tablist">
-                    <div class="tab active" role="tab" aria-selected="true" onclick="switchSettingsTab('general')">
-                        <span data-i18n="settings_general">General</span></div>
-                    <div class="tab" role="tab" aria-selected="false" onclick="switchSettingsTab('ai')">
-                        <span data-i18n="settings_ai">AI</span></div>
-                    <div class="tab" role="tab" aria-selected="false" onclick="switchSettingsTab('mcp')">
-                        <span data-i18n="settings_mcp">MCP</span></div>
-                    <div class="tab" role="tab" aria-selected="false" onclick="switchSettingsTab('security')">
-                        <span data-i18n="settings_security">Security</span></div>
-                    <div class="tab" role="tab" aria-selected="false" onclick="switchSettingsTab('metrics')">
-                        <span data-i18n="settings_metrics">Metrics</span></div>
-                    <div class="tab" role="tab" aria-selected="false" onclick="switchSettingsTab('notifications')">
-                        <span data-i18n="settings_notifications">Notifications</span></div>
-                    <div class="tab" role="tab" aria-selected="false" id="admin-tab"
-                        onclick="switchSettingsTab('admin')" style="display:none;">
-                        <span data-i18n="settings_admin">Admin</span></div>
-                    <div class="tab" role="tab" aria-selected="false" onclick="switchSettingsTab('about')">
-                        <span data-i18n="settings_about">About</span></div>
-                </div>
+    <!-- Settings view: mockup 설정 (view-inner narrow 820px, 섹션 구성).
+         showSettings()가 이 노드를 .content-wrapper 안으로 옮겨 다른
+         custom view처럼 표시한다. 기존 설정 ID/저장 로직은 그대로다. -->
+    <div class="custom-view-container settings-view" id="settings-modal" style="display:none;">
+      <div class="settings-scroll">
+        <div class="view-inner narrow settings-inner">
+        <div class="page-head"><div><h1>설정</h1><p class="page-date">AI 프로바이더, 테마, 안전장치, 실험 기능</p></div></div>
 
-                <div id="settings-general" class="settings-content">
+        <section aria-labelledby="setProviderTitle">
+          <div class="section-head"><h2 id="setProviderTitle">AI 프로바이더</h2><span class="section-desc">내장 어시스턴트와 인시던트 분석에 사용 · 키는 로컬에만 저장</span></div>
+          <div class="card settings-card">
+            <div class="provider-grid" id="settings-provider-grid" role="group" aria-label="AI 프로바이더 선택"></div>
+            <!-- 기존 저장 로직이 읽는 프로바이더 select. 화면에서는 위 카드 그리드가 선택 UI다. -->
+            <select id="setting-llm-provider" class="settings-visually-hidden" tabindex="-1" aria-hidden="true" onchange="onProviderChanged()">
+                                    <option value="upstage">Upstage Solar</option>
+                                    <option value="openai">OpenAI</option>
+                                    <option value="openrouter">OpenRouter</option>
+                                    <option value="litellm">LiteLLM Gateway</option>
+                                    <option value="ollama">Ollama</option>
+                                    <option value="gemini">Google Gemini</option>
+                                    <option value="anthropic">Anthropic Claude</option>
+                                    <option value="bedrock">AWS Bedrock</option>
+                                    <option value="azopenai">Azure OpenAI</option>
+                                </select>
+            <div class="settings-two-col">
+              <div class="field" style="margin:0"><label for="setting-llm-model">모델</label>
+                <div class="ai-model-select-wrapper">
+                                    <select id="setting-llm-model-select"
+                                        onchange="document.getElementById('setting-llm-model').value=this.value; updateLLMToolSupportWarning(); onModelSelected()"
+                                        style="flex:1;"></select>
+                                    <button type="button" id="fetch-models-btn" onclick="fetchAvailableModels()" class="ai-btn-fetch">
+                                        <span data-i18n="settings_fetch_models">Fetch Models</span>
+                                    </button>
+                                </div>
+                                <input type="text" id="setting-llm-model" placeholder="solar-pro2"
+                                    oninput="updateLLMToolSupportWarning(); onModelInput()">
+                                <div id="fetch-models-status" style="font-size:11px;color:var(--text-secondary);margin-top:4px;"></div>
+                                <div id="llm-tool-support-warning"
+                                    style="display:none;margin-top:8px;font-size:12px;line-height:1.5;color:var(--accent-yellow);">
+                                </div>
+              </div>
+              <div class="field" style="margin:0"><label for="setting-llm-apikey">API 키</label>
+                <div class="ai-apikey-input-wrapper">
+                                    <input type="password" id="setting-llm-apikey" placeholder="sk-... / up_... / AIza..."
+                                        oninput="onApiKeyInput()">
+                                    <button type="button" id="ai-apikey-toggle" onclick="toggleApiKeyVisibility()" class="ai-btn-icon" aria-label="API 키 표시 전환">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M9.9 4.24A9.12 9.12 0 0 1 5.64 0.5 18.45 18.45 0 0 1 12.8 9.9M18.16 14.34A18.45 18.45 0 0 1 14.8 12.8 9.12 9.12 0 0 1 20.5 5.64"/></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off hidden"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M9.9 4.24A9.12 9.12 0 0 1 5.64 0.5 18.45 18.45 0 0 1 12.8 9.9M18.16 14.34A18.45 18.45 0 0 1 14.8 12.8 9.12 9.12 0 0 1 20.5 5.64"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                    </button>
+                                </div>
+                                <div class="ai-apikey-hint" id="ai-apikey-hint" data-i18n="settings_api_key_placeholder">Enter your API key</div>
+                                <div id="ai-apikey-link-container" style="font-size:11px;margin-top:4px;"></div>
+              </div>
+            </div>
+            <div class="field" style="margin:16px 0 0"><label for="setting-llm-endpoint"><span data-i18n="settings_endpoint">Endpoint</span> <span id="endpoint-hint"
+                                        style="font-size:11px;color:var(--text-secondary);"></span></label>
+                                <input type="text" id="setting-llm-endpoint" placeholder="https://api.upstage.ai/v1"
+                                    onchange="onEndpointChanged()">
+            </div>
+            <div class="setting-row" style="margin-top:8px">
+              <div class="grow"><b>연결 상태</b>
+                <p><span id="llm-status-indicator" class="settings-status-dot" aria-hidden="true"></span><span id="llm-status-text" data-i18n="settings_connection_status">Connection Status: Unknown</span></p>
+                <p id="llm-status-detail" data-i18n="settings_connection_status_detail">연결 상태를 확인하려면 설정을 저장하세요</p>
+              </div>
+              <div class="settings-actions">
+                            <button type="button" id="ai-test-connection-btn" onclick="testLLMConnection()" class="btn small">
+                                <span id="ai-test-btn-text" data-i18n="settings_test_connection">Test Connection</span>
+                            </button>
+                            <button type="button" id="ai-save-btn" onclick="saveLLMSettings()" class="btn small approve">
+                                <span data-i18n="settings_save_llm">Save LLM Settings</span>
+                            </button>
+              </div>
+            </div>
+            <div id="ai-action-status" style="font-size:11px;color:var(--text-secondary);"></div>
+          </div>
+        </section>
+
+        <section aria-labelledby="setUiTitle">
+          <div class="section-head"><h2 id="setUiTitle">화면</h2><span class="section-desc">테마는 라이트/다크 두 가지만 유지합니다</span></div>
+          <div class="card settings-card">
+            <div class="setting-row" style="padding-top:0">
+              <div class="grow"><b>테마</b><p>지금 바로 전체 화면에 적용됩니다.</p></div>
+              <div class="seg" id="settings-theme-seg" role="group" aria-label="테마 선택">
+                <button type="button" data-theme-choice="light" onclick="applyTheme('light')">라이트</button>
+                <button type="button" data-theme-choice="dark" onclick="applyTheme('dark')">다크</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="grow"><b>프로덕션 경고 표시</b><p>프로덕션 컨텍스트에서 상단 PROD 배지와 승인 강화를 표시합니다.</p></div>
+              <button type="button" class="switch" role="switch" aria-checked="true" id="setting-prod-warn" onclick="toggleProdWarnSetting()" aria-label="프로덕션 경고 표시"></button>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="setAuthTitle">
+          <div class="section-head"><h2 id="setAuthTitle">인증</h2></div>
+          <div class="card settings-card">
+            <div class="setting-row" style="padding-top:0">
+              <div class="grow"><b id="settings-auth-mode-title">로컬 인증</b><p id="settings-auth-mode-desc">현재 세션을 확인하는 중입니다.</p></div>
+              <span class="tag" id="settings-auth-mode-tag">확인 중</span>
+            </div>
+            <div class="setting-row">
+              <div class="grow"><b>OIDC / LDAP</b><p id="settings-auth-sso-desc">팀 단위 승인과 역할 분리를 위한 연동. 아직 Preview입니다.</p></div>
+              <span class="preview-badge" id="settings-auth-sso-tag">PREVIEW</span>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="setExpTitle">
+          <div class="section-head"><h2 id="setExpTitle">실험 기능</h2><span class="section-desc">기본 화면에서 내린 기능들 — 필요할 때만 켭니다</span></div>
+          <div class="card settings-card">
+            <div class="setting-row" style="padding-top:0">
+              <div class="grow"><b>메트릭 히스토리</b><p>내비게이션에 Metrics 대시보드를 표시합니다.</p></div>
+              <div class="auto-refresh-toggle" id="setting-experimental-metrics" role="switch" aria-checked="false" aria-label="메트릭 히스토리"
+                                onclick="toggleExperimentalFeature('metrics')"></div>
+            </div>
+            <div class="setting-row">
+              <div class="grow"><b>리포트</b><p>비용 추정을 포함한 Reports를 내비게이션에 표시합니다.</p></div>
+              <div class="auto-refresh-toggle" id="setting-experimental-reports" role="switch" aria-checked="false" aria-label="리포트"
+                                onclick="toggleExperimentalFeature('reports')"></div>
+            </div>
+            <div class="setting-row">
+              <div class="grow"><b>추가 시각화</b><p>Applications, RBAC Viewer, Net Policy Map, Event Timeline, Cluster Visualizer를 표시합니다.</p></div>
+              <div class="auto-refresh-toggle" id="setting-experimental-visualization" role="switch" aria-checked="false" aria-label="추가 시각화"
+                                onclick="toggleExperimentalFeature('visualization')"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-extra-section" aria-labelledby="settings-general-title">
+          <div class="section-head"><h2 id="settings-general-title">일반</h2><span class="section-desc">언어, 로그 레벨, 시간대, 자동 새로고침</span></div>
+<div id="settings-general" class="settings-content">
                     <div class="settings-section">
                         <h4 data-i18n="settings_display">Display</h4>
                         <div class="settings-row">
@@ -1156,153 +1259,12 @@
                             </select>
                         </div>
                     </div>
-                    <div class="settings-section">
-                        <h4>Experimental Features</h4>
-                        <div class="settings-row">
-                            <div>
-                                <div class="settings-label">Metrics History</div>
-                                <div class="settings-description">Show the Metrics dashboard in the navigation</div>
-                            </div>
-                            <div class="auto-refresh-toggle" id="setting-experimental-metrics"
-                                onclick="toggleExperimentalFeature('metrics')"></div>
-                        </div>
-                        <div class="settings-row">
-                            <div>
-                                <div class="settings-label">Reports</div>
-                                <div class="settings-description">Show Reports (including cost estimates) in the navigation</div>
-                            </div>
-                            <div class="auto-refresh-toggle" id="setting-experimental-reports"
-                                onclick="toggleExperimentalFeature('reports')"></div>
-                        </div>
-                        <div class="settings-row">
-                            <div>
-                                <div class="settings-label">Extra Visualizations</div>
-                                <div class="settings-description">Show Applications, RBAC Viewer, Net Policy Map, Event Timeline and Cluster Visualizer</div>
-                            </div>
-                            <div class="auto-refresh-toggle" id="setting-experimental-visualization"
-                                onclick="toggleExperimentalFeature('visualization')"></div>
-                        </div>
-                    </div>
                 </div>
+        </section>
 
-                <!-- AI Tab (merged Models + LLM) -->
-                <div id="settings-ai" class="settings-content" style="display:none;">
-                    <!-- LLM Connection Status -->
-                    <div class="settings-section" style="margin-bottom:16px;">
-                        <div style="padding:12px;background:var(--bg-primary);border-radius:8px;">
-                            <div style="display:flex;align-items:center;gap:12px;">
-                                <div id="llm-status-indicator"
-                                    style="width:16px;height:16px;border-radius:50%;background:#888;box-shadow:0 0 8px rgba(136,136,136,0.5);transition:all 0.3s;">
-                                </div>
-                                <div>
-                                    <div id="llm-status-text" style="font-weight:500;" data-i18n="settings_connection_status">Connection Status: Unknown</div>
-                                    <div id="llm-status-detail" style="font-size:12px;color:var(--text-secondary);"
-                                        data-i18n="settings_connection_status_detail">연결 상태를 확인하려면 설정을 저장하세요</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Current LLM Configuration -->
-                    <div class="settings-section ai-settings-section">
-                        <h4 data-i18n="settings_llm_config">LLM Configuration</h4>
-
-                        <!-- Step 1: Provider Selection -->
-                        <div class="ai-settings-step" id="ai-step-provider">
-                            <div class="ai-step-header">
-                                <span class="ai-step-number">1</span>
-                                <span data-i18n="settings_step_provider">Provider</span>
-                            </div>
-                            <div class="form-group">
-                                <label data-i18n="settings_provider">Provider</label>
-                                <select id="setting-llm-provider" onchange="onProviderChanged()">
-                                    <option value="upstage">Upstage Solar</option>
-                                    <option value="openai">OpenAI</option>
-                                    <option value="openrouter">OpenRouter</option>
-                                    <option value="litellm">LiteLLM Gateway</option>
-                                    <option value="ollama">Ollama</option>
-                                    <option value="gemini">Google Gemini</option>
-                                    <option value="anthropic">Anthropic Claude</option>
-                                    <option value="bedrock">AWS Bedrock</option>
-                                    <option value="azopenai">Azure OpenAI</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Step 2: API Key Input -->
-                        <div class="ai-settings-step" id="ai-step-apikey">
-                            <div class="ai-step-header">
-                                <span class="ai-step-number">2</span>
-                                <span data-i18n="settings_step_api_key">API Key</span>
-                            </div>
-                            <div class="form-group ai-apikey-group">
-                                <label data-i18n="settings_api_key">API Key</label>
-                                <div class="ai-apikey-input-wrapper">
-                                    <input type="password" id="setting-llm-apikey" placeholder="sk-... / up_... / AIza..."
-                                        oninput="onApiKeyInput()">
-                                    <button type="button" id="ai-apikey-toggle" onclick="toggleApiKeyVisibility()" class="ai-btn-icon">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M9.9 4.24A9.12 9.12 0 0 1 5.64 0.5 18.45 18.45 0 0 1 12.8 9.9M18.16 14.34A18.45 18.45 0 0 1 14.8 12.8 9.12 9.12 0 0 1 20.5 5.64"/></svg>
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off hidden"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M9.9 4.24A9.12 9.12 0 0 1 5.64 0.5 18.45 18.45 0 0 1 12.8 9.9M18.16 14.34A18.45 18.45 0 0 1 14.8 12.8 9.12 9.12 0 0 1 20.5 5.64"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                                    </button>
-                                </div>
-                                <div class="ai-apikey-hint" id="ai-apikey-hint" data-i18n="settings_api_key_placeholder">Enter your API key</div>
-                                <div id="ai-apikey-link-container" style="font-size:11px;margin-top:4px;"></div>
-                            </div>
-                        </div>
-
-                        <!-- Step 3: Model Selection -->
-                        <div class="ai-settings-step" id="ai-step-model">
-                            <div class="ai-step-header">
-                                <span class="ai-step-number">3</span>
-                                <span data-i18n="settings_step_model">Model</span>
-                            </div>
-                            <div class="form-group ai-model-group">
-                                <label data-i18n="settings_model">Model</label>
-                                <div class="ai-model-select-wrapper">
-                                    <select id="setting-llm-model-select"
-                                        onchange="document.getElementById('setting-llm-model').value=this.value; updateLLMToolSupportWarning(); onModelSelected()"
-                                        style="flex:1;"></select>
-                                    <button type="button" id="fetch-models-btn" onclick="fetchAvailableModels()" class="ai-btn-fetch">
-                                        <span data-i18n="settings_fetch_models">Fetch Models</span>
-                                    </button>
-                                </div>
-                                <input type="text" id="setting-llm-model" placeholder="solar-pro2"
-                                    oninput="updateLLMToolSupportWarning(); onModelInput()">
-                                <div id="fetch-models-status" style="font-size:11px;color:var(--text-secondary);margin-top:4px;"></div>
-                                <div id="llm-tool-support-warning"
-                                    style="display:none;margin-top:8px;font-size:12px;line-height:1.5;color:var(--accent-yellow);">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 4: Endpoint -->
-                        <div class="ai-settings-step" id="ai-step-endpoint">
-                            <div class="ai-step-header">
-                                <span class="ai-step-number">4</span>
-                                <span data-i18n="settings_step_endpoint">Endpoint</span>
-                            </div>
-                            <div class="form-group">
-                                <label data-i18n="settings_endpoint">Endpoint <span id="endpoint-hint"
-                                        style="font-size:11px;color:var(--text-secondary);"></span></label>
-                                <input type="text" id="setting-llm-endpoint" placeholder="https://api.upstage.ai/v1"
-                                    onchange="onEndpointChanged()">
-                            </div>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="ai-settings-actions">
-                            <button type="button" id="ai-test-connection-btn" onclick="testLLMConnection()" class="ai-btn-primary">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="2" x2="12" y2="24"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                                <span id="ai-test-btn-text" data-i18n="settings_test_connection">Test Connection</span>
-                            </button>
-                            <button type="button" id="ai-save-btn" onclick="saveLLMSettings()" class="ai-btn-save">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                <span data-i18n="settings_save_llm">Save LLM Settings</span>
-                            </button>
-                            <div id="ai-action-status" style="font-size:11px;color:var(--text-secondary);margin-left:auto;"></div>
-                        </div>
-                    </div>
-
+        <section class="settings-extra-section" aria-labelledby="settings-ai-title">
+          <div class="section-head"><h2 id="settings-ai-title">AI 안전장치 · 에이전트</h2><span class="section-desc">추론 강도, 안전 가드레일, 도구 승인 정책, 에이전트 동작</span></div>
+<div id="settings-ai" class="settings-content">
                     <!-- Reasoning Effort (Solar Pro2) -->
                     <div class="settings-section" id="reasoning-effort-section"
                         style="margin-top:16px;padding:12px;background:var(--bg-primary);border-radius:8px;">
@@ -1472,7 +1434,11 @@
                 </div>
 
                 <!-- MCP Tab -->
-                <div id="settings-mcp" class="settings-content" style="display:none;">
+        </section>
+
+        <section class="settings-extra-section" aria-labelledby="settings-mcp-title">
+          <div class="section-head"><h2 id="settings-mcp-title">MCP</h2><span class="section-desc">MCP 프로파일과 서버 연결</span></div>
+<div id="settings-mcp" class="settings-content">
                     <div class="settings-section" style="margin-bottom:24px;">
                         <h4 data-i18n="settings_mcp_profiles">MCP Profiles</h4>
                         <p class="settings-description" style="margin-bottom:12px;" data-i18n="settings_mcp_profiles_desc">Install pre-configured DevOps server bundles to quickly set up your AI environment.</p>
@@ -1535,7 +1501,11 @@
                 </div>
 
                 <!-- Security/Trivy Settings Tab -->
-                <div id="settings-security" class="settings-content" style="display:none;">
+        </section>
+
+        <section class="settings-extra-section" aria-labelledby="settings-security-title">
+          <div class="section-head"><h2 id="settings-security-title">보안</h2><span class="section-desc">이미지 스캔과 취약점 기준</span></div>
+<div id="settings-security" class="settings-content">
                     <div class="settings-section">
                         <h4 data-i18n="settings_trivy_scanner">Trivy CVE Scanner</h4>
                         <p class="settings-description" style="margin-bottom:16px;" data-i18n="settings_trivy_desc">Trivy is used to scan container images for known vulnerabilities (CVEs). For air-gapped environments, you can download Trivy manually.</p>
@@ -1611,7 +1581,11 @@
                 </div>
 
                 <!-- Metrics/Prometheus Settings Tab -->
-                <div id="settings-metrics" class="settings-content" style="display:none;">
+        </section>
+
+        <section class="settings-extra-section" aria-labelledby="settings-metrics-title">
+          <div class="section-head"><h2 id="settings-metrics-title">메트릭</h2><span class="section-desc">Prometheus 수집과 보관</span></div>
+<div id="settings-metrics" class="settings-content">
                     <div class="settings-section">
                         <h4 data-i18n="settings_prometheus_integration">Prometheus Integration</h4>
                         <p class="settings-description" style="margin-bottom:16px;" data-i18n="settings_prometheus_integration_desc">Expose metrics for Prometheus scraping and connect to external Prometheus servers.</p>
@@ -1728,91 +1702,11 @@
                         </div>
                     </div>
                 </div>
+        </section>
 
-                <div id="settings-about" class="settings-content" style="display:none;">
-                    <div class="about-header">
-                        <div class="about-logo"><i data-lucide="container" style="width:48px;height:48px"></i></div>
-                        <div class="about-title">
-                            <h2>k13d</h2>
-                            <p class="about-tagline" data-i18n="about_tagline">AI-Powered Kubernetes Dashboard</p>
-                        </div>
-                    </div>
-
-                    <div class="about-version-card">
-                        <div class="about-version-row">
-                            <span class="about-label" data-i18n="about_version">Version</span>
-                            <span class="about-value" id="about-version">Loading...</span>
-                        </div>
-                        <div class="about-version-row">
-                            <span class="about-label" data-i18n="about_build_time">Build Time</span>
-                            <span class="about-value" id="about-build-time">-</span>
-                        </div>
-                        <div class="about-version-row">
-                            <span class="about-label" data-i18n="about_git_commit">Git Commit</span>
-                            <span class="about-value about-mono" id="about-git-commit">-</span>
-                        </div>
-                    </div>
-
-                    <div class="about-description">
-                        <p data-i18n="about_description">A modern Kubernetes dashboard combining the power of <strong>k9s-style TUI</strong> with an
-                            AI assistant. Manage clusters efficiently with natural language commands and intelligent
-                            analysis.</p>
-                    </div>
-
-                    <div class="about-features">
-                        <div class="about-feature">
-                            <span class="about-feature-icon"><i data-lucide="bot" style="width:24px;height:24px"></i></span>
-                            <div>
-                                <strong data-i18n="about_feature_ai">AI Assistant</strong>
-                                <p data-i18n="about_feature_ai_desc">Natural language cluster management</p>
-                            </div>
-                        </div>
-                        <div class="about-feature">
-                            <span class="about-feature-icon"><i data-lucide="zap" style="width:24px;height:24px"></i></span>
-                            <div>
-                                <strong data-i18n="about_feature_monitoring">Real-time Monitoring</strong>
-                                <p data-i18n="about_feature_monitoring_desc">Live resource status and metrics</p>
-                            </div>
-                        </div>
-                        <div class="about-feature">
-                            <span class="about-feature-icon"><i data-lucide="shield" style="width:24px;height:24px"></i></span>
-                            <div>
-                                <strong data-i18n="about_feature_safety">Safety First</strong>
-                                <p>Guardrails for dangerous operations</p>
-                            </div>
-                        </div>
-                        <div class="about-feature">
-                            <span class="about-feature-icon">🌍</span>
-                            <div>
-                                <strong>Multi-language</strong>
-                                <p>English, 한국어</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="about-links">
-                        <a href="https://github.com/kube-ai-dashbaord/kube-ai-dashboard-cli" target="_blank"
-                            class="about-link">
-                            <span><i data-lucide="github" style="width:16px;height:16px;vertical-align:middle"></i></span> GitHub Repository
-                        </a>
-                        <a href="https://github.com/kube-ai-dashbaord/kube-ai-dashboard-cli/issues" target="_blank"
-                            class="about-link">
-                            <span><i data-lucide="bug" style="width:16px;height:16px;vertical-align:middle"></i></span> Report Issue
-                        </a>
-                        <a href="https://github.com/kube-ai-dashbaord/kube-ai-dashboard-cli/blob/main/docs/USER_GUIDE.md"
-                            target="_blank" class="about-link">
-                            <span><i data-lucide="book-open" style="width:16px;height:16px;vertical-align:middle"></i></span> Documentation
-                        </a>
-                    </div>
-
-                    <div class="about-footer">
-                        <p>Made with <i data-lucide="heart" style="width:14px;height:14px;vertical-align:middle;color:var(--accent-red)"></i> for the Kubernetes Community</p>
-                        <p class="about-license">MIT License</p>
-                    </div>
-                </div>
-
-                <!-- Notifications Tab -->
-                <div id="settings-notifications" class="settings-content" style="display:none;">
+        <section class="settings-extra-section" aria-labelledby="settings-notifications-title">
+          <div class="section-head"><h2 id="settings-notifications-title">알림</h2><span class="section-desc">알림 채널과 이벤트</span></div>
+<div id="settings-notifications" class="settings-content">
                     <div class="settings-section">
                         <h4 data-i18n="settings_webhook_notifications">Webhook Notifications</h4>
                         <p class="settings-description" style="margin-bottom:16px;" data-i18n="settings_webhook_notifications_desc">Receive alerts for cluster events via Slack, Discord, Teams, Email, or custom webhook.</p>
@@ -1923,7 +1817,11 @@
                 </div>
 
                 <!-- Admin Tab (visible only to admins) -->
-                <div id="settings-admin" class="settings-content" style="display:none;">
+        </section>
+
+        <section class="settings-extra-section" aria-labelledby="settings-admin-title">
+          <div class="section-head"><h2 id="settings-admin-title">관리자</h2><span class="section-desc">사용자, 인증, 역할</span></div>
+<div id="settings-admin" class="settings-content">
                     <div class="settings-section">
                         <h4>User Management</h4>
                         <p class="settings-description" style="margin-bottom:12px;">Manage user accounts and
@@ -2143,10 +2041,97 @@
                             Create Custom Role</button>
                     </div>
                 </div>
-            </div>
-            <div class="modal-footer" style="display:none;">
-            </div>
+        </section>
+
+        <section class="settings-extra-section" aria-labelledby="settings-about-title">
+          <div class="section-head"><h2 id="settings-about-title">정보</h2><span class="section-desc">버전과 빌드 정보</span></div>
+<div id="settings-about" class="settings-content">
+                    <div class="about-header">
+                        <div class="about-logo"><i data-lucide="container" style="width:48px;height:48px"></i></div>
+                        <div class="about-title">
+                            <h2>k13d</h2>
+                            <p class="about-tagline" data-i18n="about_tagline">AI-Powered Kubernetes Dashboard</p>
+                        </div>
+                    </div>
+
+                    <div class="about-version-card">
+                        <div class="about-version-row">
+                            <span class="about-label" data-i18n="about_version">Version</span>
+                            <span class="about-value" id="about-version">Loading...</span>
+                        </div>
+                        <div class="about-version-row">
+                            <span class="about-label" data-i18n="about_build_time">Build Time</span>
+                            <span class="about-value" id="about-build-time">-</span>
+                        </div>
+                        <div class="about-version-row">
+                            <span class="about-label" data-i18n="about_git_commit">Git Commit</span>
+                            <span class="about-value about-mono" id="about-git-commit">-</span>
+                        </div>
+                    </div>
+
+                    <div class="about-description">
+                        <p data-i18n="about_description">A modern Kubernetes dashboard combining the power of <strong>k9s-style TUI</strong> with an
+                            AI assistant. Manage clusters efficiently with natural language commands and intelligent
+                            analysis.</p>
+                    </div>
+
+                    <div class="about-features">
+                        <div class="about-feature">
+                            <span class="about-feature-icon"><i data-lucide="bot" style="width:24px;height:24px"></i></span>
+                            <div>
+                                <strong data-i18n="about_feature_ai">AI Assistant</strong>
+                                <p data-i18n="about_feature_ai_desc">Natural language cluster management</p>
+                            </div>
+                        </div>
+                        <div class="about-feature">
+                            <span class="about-feature-icon"><i data-lucide="zap" style="width:24px;height:24px"></i></span>
+                            <div>
+                                <strong data-i18n="about_feature_monitoring">Real-time Monitoring</strong>
+                                <p data-i18n="about_feature_monitoring_desc">Live resource status and metrics</p>
+                            </div>
+                        </div>
+                        <div class="about-feature">
+                            <span class="about-feature-icon"><i data-lucide="shield" style="width:24px;height:24px"></i></span>
+                            <div>
+                                <strong data-i18n="about_feature_safety">Safety First</strong>
+                                <p>Guardrails for dangerous operations</p>
+                            </div>
+                        </div>
+                        <div class="about-feature">
+                            <span class="about-feature-icon">🌍</span>
+                            <div>
+                                <strong>Multi-language</strong>
+                                <p>English, 한국어</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="about-links">
+                        <a href="https://github.com/kube-ai-dashbaord/kube-ai-dashboard-cli" target="_blank"
+                            class="about-link">
+                            <span><i data-lucide="github" style="width:16px;height:16px;vertical-align:middle"></i></span> GitHub Repository
+                        </a>
+                        <a href="https://github.com/kube-ai-dashbaord/kube-ai-dashboard-cli/issues" target="_blank"
+                            class="about-link">
+                            <span><i data-lucide="bug" style="width:16px;height:16px;vertical-align:middle"></i></span> Report Issue
+                        </a>
+                        <a href="https://github.com/kube-ai-dashbaord/kube-ai-dashboard-cli/blob/main/docs/USER_GUIDE.md"
+                            target="_blank" class="about-link">
+                            <span><i data-lucide="book-open" style="width:16px;height:16px;vertical-align:middle"></i></span> Documentation
+                        </a>
+                    </div>
+
+                    <div class="about-footer">
+                        <p>Made with <i data-lucide="heart" style="width:14px;height:14px;vertical-align:middle;color:var(--accent-red)"></i> for the Kubernetes Community</p>
+                        <p class="about-license">MIT License</p>
+                    </div>
+                </div>
+
+                <!-- Notifications Tab -->
+        </section>
+
         </div>
+      </div>
     </div>
 
     <!-- Resource Detail Modal -->

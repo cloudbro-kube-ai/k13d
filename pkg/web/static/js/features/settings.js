@@ -63,6 +63,7 @@ function onProviderChanged() {
 
     // Store the selected provider so the model/endpoint defaults are tied to it
     if (endpointInput) endpointInput.dataset.setProvider = provider;
+    if (typeof renderSettingsProviderGrid === 'function') renderSettingsProviderGrid();
 }
 
 // Toggle API key visibility (password ↔ text)
@@ -316,48 +317,147 @@ async function autoSaveGeneralSettings() {
     });
 }
 
-// Settings
-function showSettings(tab) {
-    document.getElementById('settings-modal').classList.add('active');
-    loadSettings();
-    loadVersionInfo();
-    // Show Admin tab only for admin users
-    const adminTab = document.getElementById('admin-tab');
-    if (adminTab) {
-        adminTab.style.display = (currentUser && currentUser.role === 'admin') ? 'block' : 'none';
+// Settings — mockup 설정 화면 (전체 화면 섹션 구성).
+// #settings-modal 노드는 첫 진입 때 .content-wrapper 안으로 옮겨 다른
+// custom view와 같은 방식으로 표시/숨김한다. 그래서 사이드바·상단바는
+// 그대로 남고, 다른 화면으로 이동하면 hideAllCustomViews()가 설정을
+// 숨긴다. 기존 설정 ID와 저장 로직은 변경하지 않는다.
+const SETTINGS_PROVIDERS = [
+    { id: 'upstage', name: 'Upstage', desc: 'Solar 계열' },
+    { id: 'openai', name: 'OpenAI', desc: 'GPT 계열' },
+    { id: 'anthropic', name: 'Anthropic', desc: 'Claude 계열' },
+    { id: 'gemini', name: 'Gemini', desc: 'Google' },
+    { id: 'ollama', name: 'Ollama', desc: '로컬 실행 · 데이터 외부 전송 없음' },
+    { id: 'bedrock', name: 'Bedrock', desc: 'AWS' },
+    { id: 'openrouter', name: 'OpenRouter', desc: '여러 모델 라우팅' },
+    { id: 'litellm', name: 'LiteLLM', desc: '게이트웨이' },
+    { id: 'azopenai', name: 'Azure OpenAI', desc: 'Microsoft Azure' }
+];
+
+function renderSettingsProviderGrid() {
+    const grid = document.getElementById('settings-provider-grid');
+    const select = document.getElementById('setting-llm-provider');
+    if (!grid || !select) return;
+    grid.innerHTML = SETTINGS_PROVIDERS.map(provider =>
+        `<button type="button" class="provider${provider.id === select.value ? ' selected' : ''}" ` +
+        `data-provider="${provider.id}" aria-pressed="${provider.id === select.value}" ` +
+        `onclick="selectSettingsProvider('${provider.id}')"><b>${provider.name}</b><span>${provider.desc}</span></button>`
+    ).join('');
+}
+
+function selectSettingsProvider(providerId) {
+    const select = document.getElementById('setting-llm-provider');
+    if (!select || select.value === providerId) {
+        renderSettingsProviderGrid();
+        return;
     }
-    // Switch to specified tab if provided
-    if (tab) {
-        switchSettingsTab(tab);
-    }
+    select.value = providerId;
+    onProviderChanged();
+    renderSettingsProviderGrid();
 }
 
-function closeSettings() {
-    document.getElementById('settings-modal').classList.remove('active');
-}
-
-// Settings Navigation
-function openAIModelSettings() {
-    // Settings is a modal in this app
-    showSettings();
-    // Switch to AI tab
-    switchSettingsTab('ai');
-}
-
-function switchSettingsTab(tab) {
-    document.querySelectorAll('.tabs .tab').forEach((t, i) => {
-        const isActive = t.textContent.toLowerCase().includes(tab);
-        t.classList.toggle('active', isActive);
-        t.setAttribute('aria-selected', String(isActive));
+function syncSettingsThemeSeg() {
+    const theme = normalizeTheme(document.documentElement.getAttribute('data-theme'));
+    document.querySelectorAll('#settings-theme-seg [data-theme-choice]').forEach(button => {
+        const active = button.getAttribute('data-theme-choice') === theme;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
     });
-    document.querySelectorAll('.settings-content').forEach(c => c.style.display = 'none');
-    document.getElementById(`settings-${tab}`).style.display = 'block';
+}
 
-    // Load data for specific tabs
+function prodWarnEnabled() {
+    try {
+        return localStorage.getItem('k13d_prod_warn') !== 'false';
+    } catch (e) {
+        return true;
+    }
+}
+
+function syncProdWarnSetting() {
+    const enabled = prodWarnEnabled();
+    const toggle = document.getElementById('setting-prod-warn');
+    if (toggle) toggle.setAttribute('aria-checked', String(enabled));
+    document.body.classList.toggle('prod-warn-off', !enabled);
+    const badge = document.getElementById('cluster-prod-badge');
+    if (badge && !enabled) badge.hidden = true;
+    if (badge && enabled && typeof window.syncShellNav === 'function') window.syncShellNav();
+}
+
+function toggleProdWarnSetting() {
+    try {
+        localStorage.setItem('k13d_prod_warn', String(!prodWarnEnabled()));
+    } catch (e) { /* storage unavailable: toggle still applies below via class */ }
+    syncProdWarnSetting();
+}
+
+// 인증 섹션은 실제 세션(currentUser)과 서버가 알려준 인증 모드만 표시한다.
+function renderSettingsAuthSummary() {
+    const title = document.getElementById('settings-auth-mode-title');
+    const desc = document.getElementById('settings-auth-mode-desc');
+    const tag = document.getElementById('settings-auth-mode-tag');
+    const ssoDesc = document.getElementById('settings-auth-sso-desc');
+    const ssoTag = document.getElementById('settings-auth-sso-tag');
+    if (!title || !desc || !tag) return;
+
+    const mode = window.__AUTH_MODE__ || 'local';
+    const titles = {
+        local: '로컬 인증',
+        token: '토큰 인증',
+        oidc: 'OIDC 인증',
+        ldap: 'LDAP 인증'
+    };
+    title.textContent = titles[mode] || '인증';
+    if (currentUser && currentUser.username) {
+        const role = currentUser.role === 'admin' ? '승인자 · cluster-admin' : (currentUser.role || '운영자');
+        desc.textContent = mode === 'local'
+            ? `admin 계정 · 터미널 출력 임시 비밀번호 방식. 현재 세션: ${currentUser.username} (${role})`
+            : `현재 세션: ${currentUser.username} (${role})`;
+        tag.textContent = '활성';
+        tag.className = 'tag verify-ok';
+    } else {
+        desc.textContent = '로그인된 세션이 없습니다.';
+        tag.textContent = '비활성';
+        tag.className = 'tag';
+    }
+
+    const ssoActive = mode === 'oidc' || mode === 'ldap';
+    if (ssoDesc) {
+        ssoDesc.textContent = ssoActive
+            ? '현재 세션이 이 방식으로 인증됐습니다. 상세 설정은 아래 관리자 섹션에서 확인하세요.'
+            : '팀 단위 승인과 역할 분리를 위한 연동. 아직 Preview입니다.';
+    }
+    if (ssoTag) {
+        ssoTag.textContent = ssoActive ? '활성' : 'PREVIEW';
+        ssoTag.className = ssoActive ? 'tag verify-ok' : 'preview-badge';
+    }
+}
+
+function ensureSettingsView() {
+    const view = document.getElementById('settings-modal');
+    if (!view) return null;
+    const wrapper = document.querySelector('.content-wrapper');
+    if (wrapper && view.parentNode !== wrapper) {
+        const resizeHandle = document.getElementById('resize-handle');
+        if (resizeHandle && resizeHandle.parentNode === wrapper) {
+            wrapper.insertBefore(view, resizeHandle);
+        } else {
+            wrapper.appendChild(view);
+        }
+    }
+    try {
+        if (typeof customViewIds !== 'undefined' && Array.isArray(customViewIds) &&
+            customViewIds.indexOf('settings-modal') === -1) {
+            customViewIds.push('settings-modal');
+        }
+    } catch (e) { /* shared.js not loaded yet */ }
+    return view;
+}
+
+function loadSettingsSectionData(tab) {
     if (tab === 'ai') {
-        // setDefaults=false: never overwrite saved model/endpoint with hardcoded defaults on tab open
+        // setDefaults=false: never overwrite saved model/endpoint with hardcoded defaults
         updateEndpointPlaceholder(false);
-        loadLLMSettingsIntoForm();
+        loadLLMSettingsIntoForm().then(renderSettingsProviderGrid);
         loadLLMStatus();
         onLLMTabOpened();
         loadToolApprovalSettings();
@@ -367,9 +467,11 @@ function switchSettingsTab(tab) {
         loadMCPServers();
         loadMCPTools();
     } else if (tab === 'admin') {
-        loadAdminUsers();
-        loadAuthStatus();
-        loadRoles();
+        if (currentUser && currentUser.role === 'admin') {
+            loadAdminUsers();
+            loadAuthStatus();
+            loadRoles();
+        }
     } else if (tab === 'security') {
         checkTrivyStatus();
         loadTrivyInstructions();
@@ -379,10 +481,83 @@ function switchSettingsTab(tab) {
     } else if (tab === 'notifications') {
         loadNotificationSettings();
     } else if (tab === 'general') {
-        // Load saved theme
         const saved = normalizeTheme(localStorage.getItem('k13d_theme'));
         const sel = document.getElementById('setting-theme');
         if (sel) sel.value = saved;
+        syncSettingsThemeSeg();
+    }
+}
+
+function showSettings(tab) {
+    const view = ensureSettingsView();
+    if (!view) return;
+    if (typeof window.closeMobileSidebar === 'function') window.closeMobileSidebar();
+
+    if (typeof window.showCustomView === 'function') {
+        window.showCustomView('settings-modal', 'mv-settings');
+    } else {
+        document.querySelectorAll('.custom-view-container').forEach(el => {
+            el.style.display = 'none';
+        });
+        const mainPanel = document.getElementById('main-panel');
+        if (mainPanel) mainPanel.style.display = 'none';
+        try { currentResource = 'mv-settings'; } catch (e) { /* app.js not loaded */ }
+        view.style.display = 'flex';
+    }
+    // 목업 설정 화면은 메인 영역 전체를 쓴다. AI 패널은 다른 화면으로
+    // 이동할 때 hideOverviewPanel()이 저장된 선호대로 복원한다.
+    const aiPanel = document.getElementById('ai-panel');
+    const resizeHandle = document.getElementById('resize-handle');
+    if (aiPanel) aiPanel.style.display = 'none';
+    if (resizeHandle) resizeHandle.style.display = 'none';
+
+    // 관리자 섹션은 관리자만 본다 (기존 Admin 탭과 같은 규칙).
+    const adminSection = document.getElementById('settings-admin')?.closest('.settings-extra-section');
+    if (adminSection) {
+        adminSection.style.display = (currentUser && currentUser.role === 'admin') ? '' : 'none';
+    }
+
+    renderSettingsProviderGrid();
+    syncSettingsThemeSeg();
+    syncProdWarnSetting();
+    renderSettingsAuthSummary();
+    loadSettings().then(renderSettingsProviderGrid);
+    loadVersionInfo();
+    // 탭이 사라졌으므로 모든 섹션 데이터를 한 번에 불러온다.
+    ['general', 'ai', 'mcp', 'security', 'metrics', 'notifications', 'admin']
+        .forEach(loadSettingsSectionData);
+
+    const scroll = view.querySelector('.settings-scroll');
+    if (tab) {
+        switchSettingsTab(tab);
+    } else if (scroll) {
+        scroll.scrollTop = 0;
+    }
+}
+
+function closeSettings() {
+    const view = document.getElementById('settings-modal');
+    if (!view || view.style.display === 'none') return;
+    view.style.display = 'none';
+    if (typeof window.showOverviewPanel === 'function') {
+        window.showOverviewPanel();
+    }
+}
+
+// Settings Navigation
+function openAIModelSettings() {
+    showSettings('ai');
+}
+
+// 기존 호출부(showSettings('admin'), openAIModelSettings 등)를 위해
+// 탭 이름은 해당 섹션으로 스크롤하는 앵커로 유지한다.
+function switchSettingsTab(tab) {
+    loadSettingsSectionData(tab);
+    const target = tab === 'ai'
+        ? document.getElementById('setProviderTitle')
+        : document.getElementById(`settings-${tab}-title`);
+    if (target) {
+        target.scrollIntoView({ block: 'start' });
     }
 }
 
@@ -425,9 +600,10 @@ function applyTheme(theme) {
     html.setAttribute('data-theme', theme);
     localStorage.setItem('k13d_theme', theme);
     updateThemeIcon();
-    // Sync settings dropdown
+    // Sync settings dropdown + mockup theme seg
     const sel = document.getElementById('setting-theme');
     if (sel) sel.value = theme;
+    if (typeof syncSettingsThemeSeg === 'function') syncSettingsThemeSeg();
 }
 
 // Apply saved theme on load
@@ -669,8 +845,8 @@ function renderLLMTestResult(result) {
 }
 
 async function testLLMConnection() {
-    const btn = document.getElementById('llm-test-btn');
-    const btnText = document.getElementById('llm-test-btn-text');
+    const btn = document.getElementById('ai-test-connection-btn');
+    const btnText = document.getElementById('ai-test-btn-text');
     const indicator = document.getElementById('llm-status-indicator');
     const statusText = document.getElementById('llm-status-text');
     const statusDetail = document.getElementById('llm-status-detail');
