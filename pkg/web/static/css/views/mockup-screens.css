@@ -3978,3 +3978,450 @@
         opacity: .6;
     }
 }
+
+/* ============================================================
+ * AI 대화 전체 화면 — 목업 #view-chat (.chat-wrap / .page-head /
+ * .msg / .tool-call / .evidence-card / .chat-suggest /
+ * .chat-input-row) 재구현
+ *
+ * shell-nav.js shellNavChat()가 body.chat-fullview를 켜고 기존
+ * #ai-panel을 콘텐츠 영역 전체로 펼친다. 아래 규칙은 전부 그
+ * 클래스 아래에만 있어, 인시던트 "AI에게 더 묻기" 등 다른 경로로
+ * 여는 사이드 패널 모습은 바뀌지 않는다. 목업 수치 그대로:
+ * wrap 820px, who 26px, msg-text 14.5px, 입력 행 sticky.
+ * 열 폭은 좌우 패딩 28px를 더한 876px로 잡아 본문이 820px이다.
+ * ============================================================ */
+.chat-page-head,
+.chat-suggest,
+#ai-panel .message .who,
+#ai-panel .message .msg-name,
+#ai-panel .chat-gate-pill {
+    display: none;
+}
+
+html[data-theme] body.chat-fullview #main-panel,
+html[data-theme] body.chat-fullview .custom-view-container,
+html[data-theme] body.chat-fullview #topology-container,
+html[data-theme] body.chat-fullview #resource-subnav,
+html[data-theme] body.chat-fullview #resize-handle {
+    display: none !important;
+}
+html[data-theme] body.chat-fullview #ai-panel {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border-left: 0;
+    background: var(--ms-bg);
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-header {
+    display: none;
+}
+html[data-theme] body.chat-fullview .chat-fullview-hide {
+    display: none !important;
+}
+
+/* page-head: 제목/설명 + 우측 작은 도구 버튼 + 모델 태그 */
+html[data-theme] body.chat-fullview .chat-page-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 876px;
+    margin: 0 auto 18px;
+    padding: 26px 28px 0;
+    box-sizing: border-box;
+}
+html[data-theme] body.chat-fullview .chat-page-head h1 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0;
+    line-height: 1.3;
+    color: var(--ms-text);
+}
+html[data-theme] body.chat-fullview .chat-page-desc {
+    color: var(--ms-text-3);
+    font-size: 13px;
+    margin: 3px 0 0;
+}
+html[data-theme] body.chat-fullview .chat-spacer {
+    flex: 1;
+}
+html[data-theme] body.chat-fullview .chat-head-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+html[data-theme] body.chat-fullview .chat-new-btn {
+    min-height: 32px;
+    padding: 4px 11px;
+    border: 1px solid var(--ms-border-strong);
+    border-radius: 7px;
+    background: var(--ms-panel-2);
+    color: var(--ms-text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+html[data-theme] body.chat-fullview .chat-new-btn:hover {
+    background: var(--ms-panel-3);
+}
+html[data-theme] body.chat-fullview .chat-model-tag {
+    /* 목업 .tag — 실제 설정 모델을 비추는 버튼(클릭 시 모델 설정) */
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--ms-text-2);
+    border: 1px solid var(--ms-border);
+    border-radius: 99px;
+    padding: 2px 9px;
+    line-height: 1.6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+html[data-theme] body.chat-fullview .chat-model-tag:hover {
+    border-color: var(--ms-border-strong);
+    color: var(--ms-text);
+}
+
+/* 가드레일/컨텍스트 칩: 목업에 없는 실제 상태라 얇은 줄로만 */
+html[data-theme] body.chat-fullview #ai-panel .guardrails-status,
+html[data-theme] body.chat-fullview #ai-panel .context-chips {
+    width: 100%;
+    max-width: 876px;
+    margin: 0 auto;
+    padding: 0 28px 8px;
+    box-sizing: border-box;
+    border-bottom: 0;
+    background: none;
+}
+
+/* chat-log */
+html[data-theme] body.chat-fullview #ai-panel .ai-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    width: 100%;
+    max-width: 876px;
+    margin: 0 auto;
+    padding: 6px 28px 20px;
+    box-sizing: border-box;
+    /* !important: setAIMode('chat') restores display:block inline */
+    display: flex !important;
+    flex-direction: column;
+    gap: 18px;
+    background: none;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-messages > * {
+    flex: none;
+}
+html[data-theme] body.chat-fullview #ai-panel.chat-tui-mode .ai-messages {
+    display: none !important;
+}
+/* A previously expanded panel must not stay fixed over the shell */
+@media (min-width: 769px) {
+    html[data-theme] body.chat-fullview #ai-panel.expanded {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        height: auto !important;
+        z-index: auto;
+    }
+}
+
+/* msg: who 26px + msg-name/sub + msg-text 14.5px.
+   .message-content를 다시 감싸지 않으므로(스트리밍 참조 유지)
+   본문/도구 행은 아바타+간격(37px)만큼 들여쓴다. */
+html[data-theme] body.chat-fullview #ai-panel .message {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 11px;
+    margin-bottom: 0;
+    text-align: left;
+    animation: none;
+}
+html[data-theme] body.chat-fullview #ai-panel .message .who {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--ms-border-strong);
+    background: var(--ms-panel-3);
+    color: var(--ms-accent);
+}
+html[data-theme] body.chat-fullview #ai-panel .message.user .who {
+    border-radius: 99px;
+    background: var(--ms-accent-dim);
+}
+html[data-theme] body.chat-fullview #ai-panel .message .msg-name {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--ms-text);
+}
+html[data-theme] body.chat-fullview #ai-panel .message .msg-name-sub {
+    color: var(--ms-text-3);
+    font-weight: 500;
+    margin-left: 7px;
+    font-size: 12px;
+}
+html[data-theme] body.chat-fullview #ai-panel .message .message-content,
+html[data-theme] body.chat-fullview #ai-panel .message .tool-execution {
+    flex: 0 0 calc(100% - 37px);
+    margin-left: 37px;
+    box-sizing: border-box;
+}
+html[data-theme] body.chat-fullview #ai-panel .message .message-content {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ms-text-2);
+    font-size: 14.5px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+html[data-theme] body.chat-fullview #ai-panel .message.user .message-content {
+    display: block;
+    text-align: left;
+    background: none;
+    border: 0;
+    color: var(--ms-text-2);
+}
+html[data-theme] body.chat-fullview #ai-panel .message-content strong {
+    color: var(--ms-text);
+}
+
+/* tool-call 행 + gate-pill */
+html[data-theme] body.chat-fullview #ai-panel .tool-execution {
+    border: 1px solid var(--ms-border);
+    border-radius: 8px;
+    background: var(--ms-panel);
+    padding: 8px 12px;
+    margin-top: 9px;
+    margin-bottom: 0;
+    font-size: 13px;
+    color: var(--ms-text-2);
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-messages > .tool-execution {
+    margin-left: 37px;
+}
+html[data-theme] body.chat-fullview #ai-panel .tool-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+html[data-theme] body.chat-fullview #ai-panel .chat-gate-pill {
+    display: inline-block;
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    border-radius: 4px;
+    padding: 2px 7px;
+    line-height: 1.6;
+    white-space: nowrap;
+    background: var(--ms-panel-3);
+}
+html[data-theme] body.chat-fullview #ai-panel .chat-gate-pill.allow {
+    color: var(--ms-green);
+}
+html[data-theme] body.chat-fullview #ai-panel .chat-gate-pill.deny {
+    color: var(--ms-red);
+}
+/* 도구 결과 = 근거 카드 자리: logbox 톤으로 */
+html[data-theme] body.chat-fullview #ai-panel .tool-result-full {
+    background: var(--ms-bg-2);
+    border: 1px solid var(--ms-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--ms-mono);
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--ms-text-2);
+}
+
+/* 승인 모달 = 목업 evidence-card + 승인/거부 버튼 */
+html[data-theme] body.chat-fullview .approval-box {
+    border: 1px solid var(--ms-border);
+    border-radius: 10px;
+    background: var(--ms-panel);
+    padding: 15px 17px;
+    color: var(--ms-text-2);
+}
+html[data-theme] body.chat-fullview .approval-box .btn-approve {
+    background: var(--ms-accent);
+    border: 1px solid var(--ms-accent);
+    color: #fff;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 7px 20px;
+    min-height: 38px;
+    cursor: pointer;
+}
+html[data-theme] body.chat-fullview .approval-box .btn-approve:hover {
+    background: var(--ms-accent-hover);
+}
+html[data-theme] body.chat-fullview .approval-box .btn-reject {
+    background: var(--ms-panel-2);
+    border: 1px solid var(--ms-border-strong);
+    color: var(--ms-text-2);
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 7px 16px;
+    min-height: 38px;
+    cursor: pointer;
+}
+html[data-theme] body.chat-fullview .approval-box .btn-reject:hover {
+    color: var(--ms-red);
+    border-color: var(--ms-red);
+}
+
+/* 디버그/TUI 패널도 같은 열 폭으로 */
+html[data-theme] body.chat-fullview #ai-panel .debug-panel,
+html[data-theme] body.chat-fullview #ai-panel #ai-tui-panel {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+/* 추천 칩 5개 */
+html[data-theme] body.chat-fullview .chat-suggest {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 876px;
+    margin: 0 auto 12px;
+    padding: 0 28px;
+    box-sizing: border-box;
+}
+html[data-theme] body.chat-fullview #ai-panel.chat-tui-mode .chat-suggest {
+    display: none;
+}
+html[data-theme] body.chat-fullview .suggest-chip {
+    background: var(--ms-panel);
+    border: 1px solid var(--ms-border);
+    border-radius: 99px;
+    color: var(--ms-text-2);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 13px;
+    min-height: 34px;
+    cursor: pointer;
+}
+html[data-theme] body.chat-fullview .suggest-chip:hover {
+    border-color: var(--ms-border-strong);
+    color: var(--ms-text);
+}
+
+/* 입력 행: textarea rows=1 + 보내기 approve 버튼, sticky bottom */
+html[data-theme] body.chat-fullview #ai-panel .ai-input-container {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 876px;
+    margin: 0 auto;
+    padding: 12px 28px calc(4px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    box-sizing: border-box;
+    background: var(--ms-bg);
+    border-top: 0;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-input-wrapper {
+    flex: 1;
+    min-width: 0;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 46px;
+    max-height: 160px;
+    padding: 11px 36px 11px 14px;
+    background: var(--ms-panel);
+    border: 1px solid var(--ms-border-strong);
+    border-radius: 10px;
+    color: var(--ms-text);
+    font-family: inherit;
+    font-size: 14.5px;
+    line-height: 1.5;
+    resize: none;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-actions {
+    margin-top: 0;
+    flex: none;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-hint {
+    display: none;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-actions-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+html[data-theme] body.chat-fullview #ai-panel .send-btn {
+    /* 목업 .btn.approve */
+    min-height: 38px;
+    padding: 7px 20px;
+    border: 1px solid var(--ms-accent);
+    border-radius: 7px;
+    background: var(--ms-accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+html[data-theme] body.chat-fullview #ai-panel .send-btn:hover:not(:disabled) {
+    background: var(--ms-accent-hover);
+}
+html[data-theme] body.chat-fullview #ai-panel .send-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+html[data-theme] body.chat-fullview #ai-panel .ai-stop-btn {
+    min-height: 38px;
+}
+
+@media (max-width: 768px) {
+    html[data-theme] body.chat-fullview #ai-panel {
+        transform: none;
+    }
+    html[data-theme] body.chat-fullview .chat-page-head,
+    html[data-theme] body.chat-fullview #ai-panel .guardrails-status,
+    html[data-theme] body.chat-fullview #ai-panel .context-chips,
+    html[data-theme] body.chat-fullview #ai-panel .ai-messages,
+    html[data-theme] body.chat-fullview .chat-suggest,
+    html[data-theme] body.chat-fullview #ai-panel .ai-input-container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    html[data-theme] body.chat-fullview .chat-page-head {
+        padding-top: 18px;
+    }
+}
