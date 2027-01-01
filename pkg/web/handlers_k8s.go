@@ -937,6 +937,41 @@ func (s *Server) handleWorkloadPods(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleClusterOverview returns a high-level cluster overview
+// overviewHealthIssue describes a single unhealthy resource contributing to health score deduction.
+type overviewHealthIssue struct {
+	Kind      string `json:"kind"`
+	Namespace string `json:"namespace,omitempty"`
+	Name      string `json:"name"`
+	Status    string `json:"status"`
+	Resource  string `json:"resource"`
+}
+
+func overviewPodIssueStatus(pod *corev1.Pod) string {
+	for _, cs := range pod.Status.InitContainerStatuses {
+		if cs.State.Waiting != nil && cs.State.Waiting.Reason != "" {
+			return cs.State.Waiting.Reason
+		}
+		if cs.State.Terminated != nil && cs.State.Terminated.ExitCode != 0 && cs.State.Terminated.Reason != "" {
+			return cs.State.Terminated.Reason
+		}
+	}
+	for _, cs := range pod.Status.ContainerStatuses {
+		if cs.State.Waiting != nil && cs.State.Waiting.Reason != "" {
+			return cs.State.Waiting.Reason
+		}
+		if cs.State.Terminated != nil && cs.State.Terminated.ExitCode != 0 && cs.State.Terminated.Reason != "" {
+			return cs.State.Terminated.Reason
+		}
+	}
+	if pod.Status.Reason != "" {
+		return pod.Status.Reason
+	}
+	if pod.Status.Phase != "" {
+		return string(pod.Status.Phase)
+	}
+	return "Unknown"
+}
+
 func (s *Server) handleClusterOverview(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeMethodNotAllowed(w)
@@ -945,33 +980,83 @@ func (s *Server) handleClusterOverview(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 
-	// Gather cluster stats in parallel
+	// Gather cluster stats
 	var nodeCount, readyNodes int
-	var podCount, runningPods int
+	var podCount, runningPods, succeededPods, pendingPods, failedPods int
 	var deploymentCount, healthyDeployments int
 	var namespaceCount int
+
+	const maxIssuesPerKind = 8
+	nodeIssues := make([]overviewHealthIssue, 0)
+	deploymentIssues := make([]overviewHealthIssue, 0)
+	podIssues := make([]overviewHealthIssue, 0)
 
 	// Get node stats
 	nodes, err := s.k8sClient.ListNodes(ctx)
 	if err == nil {
 		nodeCount = len(nodes)
 		for _, node := range nodes {
-			if getNodeStatus(&node) == "Ready" {
+			status := getNodeStatus(&node)
+			if status == "Ready" {
 				readyNodes++
+			} else if len(nodeIssues) < maxIssuesPerKind {
+				nodeIssues = append(nodeIssues, overviewHealthIssue{
+					Kind:     "node",
+					Name:     node.Name,
+					Status:   status,
+					Resource: "nodes",
+				})
 			}
 		}
 	}
 
-	// Get pod stats
+	// Get pod stats (Succeeded completed Job/CronJob pods count as healthy)
 	pods, err := s.k8sClient.ListPods(ctx, "")
 	if err == nil {
 		podCount = len(pods)
-		for _, pod := range pods {
-			if pod.Status.Phase == corev1.PodRunning {
+		for i := range pods {
+			pod := &pods[i]
+			switch pod.Status.Phase {
+			case corev1.PodRunning:
 				runningPods++
+			case corev1.PodSucceeded:
+				succeededPods++
+			case corev1.PodPending:
+				pendingPods++
+				if len(podIssues) < maxIssuesPerKind {
+					podIssues = append(podIssues, overviewHealthIssue{
+						Kind:      "pod",
+						Namespace: pod.Namespace,
+						Name:      pod.Name,
+						Status:    overviewPodIssueStatus(pod),
+						Resource:  "pods",
+					})
+				}
+			case corev1.PodFailed:
+				failedPods++
+				if len(podIssues) < maxIssuesPerKind {
+					podIssues = append(podIssues, overviewHealthIssue{
+						Kind:      "pod",
+						Namespace: pod.Namespace,
+						Name:      pod.Name,
+						Status:    overviewPodIssueStatus(pod),
+						Resource:  "pods",
+					})
+				}
+			default:
+				if len(podIssues) < maxIssuesPerKind {
+					podIssues = append(podIssues, overviewHealthIssue{
+						Kind:      "pod",
+						Namespace: pod.Namespace,
+						Name:      pod.Name,
+						Status:    overviewPodIssueStatus(pod),
+						Resource:  "pods",
+					})
+				}
 			}
 		}
 	}
+	healthyPods := runningPods + succeededPods
 
 	// Get deployment stats
 	deployments, err := s.k8sClient.ListDeployments(ctx, "")
@@ -984,6 +1069,14 @@ func (s *Server) handleClusterOverview(w http.ResponseWriter, r *http.Request) {
 			}
 			if dep.Status.ReadyReplicas == replicas {
 				healthyDeployments++
+			} else if len(deploymentIssues) < maxIssuesPerKind {
+				deploymentIssues = append(deploymentIssues, overviewHealthIssue{
+					Kind:      "deployment",
+					Namespace: dep.Namespace,
+					Name:      dep.Name,
+					Status:    fmt.Sprintf("%d/%d ready", dep.Status.ReadyReplicas, replicas),
+					Resource:  "deployments",
+				})
 			}
 		}
 	}
@@ -997,6 +1090,11 @@ func (s *Server) handleClusterOverview(w http.ResponseWriter, r *http.Request) {
 	// Get current context info
 	contextName, _ := s.k8sClient.GetCurrentContext()
 
+	issues := make([]overviewHealthIssue, 0, len(nodeIssues)+len(deploymentIssues)+len(podIssues))
+	issues = append(issues, nodeIssues...)
+	issues = append(issues, deploymentIssues...)
+	issues = append(issues, podIssues...)
+
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"context": contextName,
@@ -1005,13 +1103,18 @@ func (s *Server) handleClusterOverview(w http.ResponseWriter, r *http.Request) {
 			"ready": readyNodes,
 		},
 		"pods": map[string]interface{}{
-			"total":   podCount,
-			"running": runningPods,
+			"total":     podCount,
+			"running":   runningPods,
+			"succeeded": succeededPods,
+			"pending":   pendingPods,
+			"failed":    failedPods,
+			"healthy":   healthyPods,
 		},
 		"deployments": map[string]interface{}{
 			"total":   deploymentCount,
 			"healthy": healthyDeployments,
 		},
+		"issues":     issues,
 		"namespaces": namespaceCount,
 		"timestamp":  time.Now(),
 	})

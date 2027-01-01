@@ -14,22 +14,23 @@ import (
 )
 
 type Config struct {
-	LLM           LLMConfig              `yaml:"llm" json:"llm"`
-	Models        []ModelProfile         `yaml:"models" json:"models"`             // Multiple LLM model profiles
-	ActiveModel   string                 `yaml:"active_model" json:"active_model"` // Currently active model profile name
-	MCP           MCPConfig              `yaml:"mcp" json:"mcp"`                   // MCP server configuration
-	GitHub        GitHubAutomationConfig `yaml:"github_automation" json:"github_automation"`
-	Storage       StorageConfig          `yaml:"storage" json:"storage"`             // Data storage configuration
-	Prometheus    PrometheusConfig       `yaml:"prometheus" json:"prometheus"`       // Prometheus integration configuration
-	Authorization AuthorizationConfig    `yaml:"authorization" json:"authorization"` // RBAC authorization (Teleport-inspired)
-	Anonymization AnonymizationConfig    `yaml:"anonymization" json:"anonymization"` // Data anonymization before LLM calls
-	Notifications NotificationsConfig    `yaml:"notifications" json:"notifications"` // Event notification dispatch
-	ReportPath    string                 `yaml:"report_path" json:"report_path"`
-	EnableAudit   bool                   `yaml:"enable_audit" json:"enable_audit"`
-	Language      string                 `yaml:"language" json:"language"`
-	BeginnerMode  bool                   `yaml:"beginner_mode" json:"beginner_mode"`
-	LogLevel      string                 `yaml:"log_level" json:"log_level"`
-	Timezone      string                 `yaml:"timezone" json:"timezone"`
+	LLM           LLMConfig                    `yaml:"llm" json:"llm"`
+	LLMProviders  map[string]LLMProviderConfig `yaml:"llm_providers,omitempty" json:"llm_providers,omitempty"` // Per-provider independent LLM settings
+	Models        []ModelProfile               `yaml:"models" json:"models"`                                   // Multiple LLM model profiles
+	ActiveModel   string                       `yaml:"active_model" json:"active_model"`                       // Currently active model profile name
+	MCP           MCPConfig                    `yaml:"mcp" json:"mcp"`                                         // MCP server configuration
+	GitHub        GitHubAutomationConfig       `yaml:"github_automation" json:"github_automation"`
+	Storage       StorageConfig                `yaml:"storage" json:"storage"`             // Data storage configuration
+	Prometheus    PrometheusConfig             `yaml:"prometheus" json:"prometheus"`       // Prometheus integration configuration
+	Authorization AuthorizationConfig          `yaml:"authorization" json:"authorization"` // RBAC authorization (Teleport-inspired)
+	Anonymization AnonymizationConfig          `yaml:"anonymization" json:"anonymization"` // Data anonymization before LLM calls
+	Notifications NotificationsConfig          `yaml:"notifications" json:"notifications"` // Event notification dispatch
+	ReportPath    string                       `yaml:"report_path" json:"report_path"`
+	EnableAudit   bool                         `yaml:"enable_audit" json:"enable_audit"`
+	Language      string                       `yaml:"language" json:"language"`
+	BeginnerMode  bool                         `yaml:"beginner_mode" json:"beginner_mode"`
+	LogLevel      string                       `yaml:"log_level" json:"log_level"`
+	Timezone      string                       `yaml:"timezone" json:"timezone"`
 }
 
 // RuntimeSourceInfo describes where runtime configuration came from.
@@ -260,6 +261,19 @@ type LLMConfig struct {
 	Discovery bool `yaml:"-" json:"-"`
 }
 
+// LLMProviderConfig stores per-provider credentials, endpoint, and default model
+// so switching active providers never overwrites or leaks another provider's settings.
+type LLMProviderConfig struct {
+	Model           string `yaml:"model,omitempty" json:"model,omitempty"`
+	Endpoint        string `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
+	APIKey          string `yaml:"api_key,omitempty" json:"-"`
+	Region          string `yaml:"region,omitempty" json:"region,omitempty"`
+	AzureDeployment string `yaml:"azure_deployment,omitempty" json:"azure_deployment,omitempty"`
+	SkipTLSVerify   bool   `yaml:"skip_tls_verify,omitempty" json:"skip_tls_verify,omitempty"`
+	UseJSONMode     bool   `yaml:"use_json_mode,omitempty" json:"use_json_mode,omitempty"`
+	ReasoningEffort string `yaml:"reasoning_effort,omitempty" json:"reasoning_effort,omitempty"`
+}
+
 // ModelProfile represents a saved LLM model configuration
 type ModelProfile struct {
 	Name            string `yaml:"name" json:"name"`                   // Profile name (e.g., "gpt-4-turbo", "claude-3")
@@ -478,6 +492,7 @@ func NewDefaultConfig() *Config {
 			EnableBashTool: false,
 			EnableMCPTools: false,
 		},
+		LLMProviders: map[string]LLMProviderConfig{},
 		Storage: StorageConfig{
 			DBType:                "sqlite",
 			DBPath:                "", // Empty means use default: ~/.config/k13d/audit.db
@@ -605,6 +620,146 @@ func (c *Config) GetActiveModelProfile() *ModelProfile {
 	return nil
 }
 
+// EnsureLLMProviders initializes the per-provider map, normalizes legacy keys,
+// and migrates the current active cfg.LLM into cfg.LLMProviders[provider] when absent.
+func (c *Config) EnsureLLMProviders() {
+	if c == nil {
+		return
+	}
+	if c.LLMProviders == nil {
+		c.LLMProviders = make(map[string]LLMProviderConfig)
+	}
+	if legacy, ok := c.LLMProviders["embedded"]; ok {
+		if _, exists := c.LLMProviders["ollama"]; !exists {
+			if strings.TrimSpace(legacy.Endpoint) == "" {
+				legacy.Endpoint = DefaultOllamaEndpoint
+			}
+			if strings.TrimSpace(legacy.Model) == "" {
+				legacy.Model = DefaultOllamaModel
+			}
+			c.LLMProviders["ollama"] = legacy
+		}
+		delete(c.LLMProviders, "embedded")
+	}
+
+	activeProvider := NormalizeLLMProvider(strings.TrimSpace(c.LLM.Provider))
+	if activeProvider != "" {
+		existing, exists := c.LLMProviders[activeProvider]
+		if !exists {
+			c.LLMProviders[activeProvider] = LLMProviderConfig{
+				Model:           c.LLM.Model,
+				Endpoint:        c.LLM.Endpoint,
+				APIKey:          c.LLM.APIKey,
+				Region:          c.LLM.Region,
+				AzureDeployment: c.LLM.AzureDeployment,
+				SkipTLSVerify:   c.LLM.SkipTLSVerify,
+				UseJSONMode:     c.LLM.UseJSONMode,
+				ReasoningEffort: c.LLM.ReasoningEffort,
+			}
+		} else {
+			// Preserve env-overridden active values if the per-provider slot lacks them.
+			if existing.APIKey == "" && c.LLM.APIKey != "" {
+				existing.APIKey = c.LLM.APIKey
+			}
+			if existing.Model == "" && c.LLM.Model != "" {
+				existing.Model = c.LLM.Model
+			}
+			if existing.Endpoint == "" && c.LLM.Endpoint != "" {
+				existing.Endpoint = c.LLM.Endpoint
+			}
+			c.LLMProviders[activeProvider] = existing
+		}
+	}
+}
+
+// GetProviderConfig returns the saved configuration for a specific provider.
+func (c *Config) GetProviderConfig(provider string) (LLMProviderConfig, bool) {
+	if c == nil {
+		return LLMProviderConfig{}, false
+	}
+	key := NormalizeLLMProvider(strings.TrimSpace(provider))
+	if key == "" {
+		return LLMProviderConfig{}, false
+	}
+	if c.LLMProviders != nil {
+		if pcfg, ok := c.LLMProviders[key]; ok {
+			return pcfg, true
+		}
+	}
+	if NormalizeLLMProvider(strings.TrimSpace(c.LLM.Provider)) == key {
+		return LLMProviderConfig{
+			Model:           c.LLM.Model,
+			Endpoint:        c.LLM.Endpoint,
+			APIKey:          c.LLM.APIKey,
+			Region:          c.LLM.Region,
+			AzureDeployment: c.LLM.AzureDeployment,
+			SkipTLSVerify:   c.LLM.SkipTLSVerify,
+			UseJSONMode:     c.LLM.UseJSONMode,
+			ReasoningEffort: c.LLM.ReasoningEffort,
+		}, true
+	}
+	return LLMProviderConfig{}, false
+}
+
+// GetProviderAPIKey returns the stored API key for the exact requested provider only.
+func (c *Config) GetProviderAPIKey(provider string) string {
+	pcfg, ok := c.GetProviderConfig(provider)
+	if !ok {
+		return ""
+	}
+	return pcfg.APIKey
+}
+
+// SaveProviderConfig persists a provider's configuration in its own isolated slot.
+// When incoming.APIKey is empty and clearAPIKey is false, ONLY that same provider's
+// previously stored API key is retained.
+func (c *Config) SaveProviderConfig(provider string, incoming LLMProviderConfig, clearAPIKey bool) LLMProviderConfig {
+	c.EnsureLLMProviders()
+	key := NormalizeLLMProvider(strings.TrimSpace(provider))
+	existing, _ := c.GetProviderConfig(key)
+
+	saved := existing
+	saved.Model = strings.TrimSpace(incoming.Model)
+	saved.Endpoint = strings.TrimSpace(incoming.Endpoint)
+	saved.Region = strings.TrimSpace(incoming.Region)
+	saved.AzureDeployment = strings.TrimSpace(incoming.AzureDeployment)
+	saved.SkipTLSVerify = incoming.SkipTLSVerify
+	saved.UseJSONMode = incoming.UseJSONMode
+	if incoming.ReasoningEffort == "high" || incoming.ReasoningEffort == "minimal" {
+		saved.ReasoningEffort = incoming.ReasoningEffort
+	} else {
+		saved.ReasoningEffort = ""
+	}
+	if clearAPIKey {
+		saved.APIKey = ""
+	} else if strings.TrimSpace(incoming.APIKey) != "" {
+		saved.APIKey = strings.TrimSpace(incoming.APIKey)
+	}
+
+	c.LLMProviders[key] = saved
+	return saved
+}
+
+// ActivateProvider copies a provider's saved settings into the active runtime cfg.LLM.
+func (c *Config) ActivateProvider(provider string) (LLMProviderConfig, bool) {
+	c.EnsureLLMProviders()
+	key := NormalizeLLMProvider(strings.TrimSpace(provider))
+	pcfg, ok := c.LLMProviders[key]
+	if !ok {
+		return LLMProviderConfig{}, false
+	}
+	c.LLM.Provider = key
+	c.LLM.Model = pcfg.Model
+	c.LLM.Endpoint = pcfg.Endpoint
+	c.LLM.APIKey = pcfg.APIKey
+	c.LLM.Region = pcfg.Region
+	c.LLM.AzureDeployment = pcfg.AzureDeployment
+	c.LLM.SkipTLSVerify = pcfg.SkipTLSVerify
+	c.LLM.UseJSONMode = pcfg.UseJSONMode
+	c.LLM.ReasoningEffort = pcfg.ReasoningEffort
+	return pcfg, true
+}
+
 // SetActiveModel switches to a different model profile and updates LLM config
 func (c *Config) SetActiveModel(name string) bool {
 	for _, m := range c.Models {
@@ -617,6 +772,16 @@ func (c *Config) SetActiveModel(name string) bool {
 			c.LLM.Region = m.Region
 			c.LLM.AzureDeployment = m.AzureDeployment
 			c.LLM.SkipTLSVerify = m.SkipTLSVerify
+			c.SaveProviderConfig(c.LLM.Provider, LLMProviderConfig{
+				Model:           c.LLM.Model,
+				Endpoint:        c.LLM.Endpoint,
+				APIKey:          c.LLM.APIKey,
+				Region:          c.LLM.Region,
+				AzureDeployment: c.LLM.AzureDeployment,
+				SkipTLSVerify:   c.LLM.SkipTLSVerify,
+				UseJSONMode:     c.LLM.UseJSONMode,
+				ReasoningEffort: c.LLM.ReasoningEffort,
+			}, false)
 			return true
 		}
 	}
@@ -762,6 +927,7 @@ func LoadConfig() (*Config, error) {
 		cfg := NewDefaultConfig()
 		applyEnvOverrides(cfg)
 		cfg.NormalizeLegacyLLMProviders()
+		cfg.EnsureLLMProviders()
 		return cfg, nil
 	}
 
@@ -770,6 +936,7 @@ func LoadConfig() (*Config, error) {
 		cfg := NewDefaultConfig()
 		applyEnvOverrides(cfg)
 		cfg.NormalizeLegacyLLMProviders()
+		cfg.EnsureLLMProviders()
 		return cfg, nil // Fail gracefully to defaults
 	}
 
@@ -783,6 +950,7 @@ func LoadConfig() (*Config, error) {
 
 	applyEnvOverrides(cfg)
 	cfg.NormalizeLegacyLLMProviders()
+	cfg.EnsureLLMProviders()
 	return cfg, nil
 }
 

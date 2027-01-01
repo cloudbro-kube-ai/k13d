@@ -132,9 +132,12 @@
         var key = currentResourceKey();
         var subnav = document.getElementById('resource-subnav');
         if (subnav) {
-            var show = !chatFullView && isClusterScreen(key);
-            subnav.classList.toggle('subnav-hidden', !show);
-            subnav.setAttribute('aria-hidden', show ? 'false' : 'true');
+            // Mockup Resources screen exposes all 22+ K8s resources via the
+            // inline "더보기 ▾" tab dropdown inside #main-panel, so the extra
+            // second sidebar (#resource-subnav) stays collapsed to match the
+            // mockup's clean 1-sidebar + [table | context] layout.
+            subnav.classList.add('subnav-hidden');
+            subnav.setAttribute('aria-hidden', 'true');
         }
         // Settings modal / AI panel sit on top of the current screen;
         // while either is open its nav entry wins, and closing it falls
@@ -179,17 +182,59 @@
 
     /* -------- AI 대화 full-screen view (mockup #view-chat) -------- */
 
-    // Mockup suggestion chips, verbatim. Clicking one sends it as a
-    // real question through the existing sendMessage() flow.
-    var CHAT_SUGGESTIONS = [
-        '왜 payment-api가 OOMKilled 됐어?',
-        'checkout 큐 적체는 언제 해소될까?',
-        'api-gateway CrashLoopBackOff 원인 알려줘',
-        '인증서 만료 전에 뭘 해야 해?',
-        '지금 프로덕션에서 위험한 변경 있어?'
+    // Dynamic cluster-aware suggestions (fallback to real-cluster Korean prompts)
+    var DEFAULT_CHAT_SUGGESTIONS = [
+        '현재 비정상 상태인 파드와 원인을 알려줘',
+        '최근 Warning 이벤트를 중요도 순으로 요약해줘',
+        '클러스터 노드 리소스 여유 상태를 점검해줘',
+        '지금 승인 대기 중인 작업이 있는지 확인해줘',
+        '네임스페이스별 파드 분포를 요약해줘'
     ];
     var CHAT_PLACEHOLDER =
-        '클러스터에 대해 질문하세요 — 예: 왜 payment-api가 OOMKilled 됐어?';
+        '클러스터에 대해 질문하세요 — 예: 현재 비정상 파드의 원인을 분석해줘';
+
+    function renderChatSuggestions(items) {
+        var suggest = document.getElementById('chat-suggest');
+        if (!suggest) return;
+        var list = (Array.isArray(items) && items.length) ? items : DEFAULT_CHAT_SUGGESTIONS;
+        suggest.innerHTML = '';
+        list.slice(0, 5).forEach(function (text) {
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'suggest-chip';
+            chip.textContent = text;
+            chip.addEventListener('click', function () {
+                var input = document.getElementById('ai-input');
+                if (!input || typeof window.sendMessage !== 'function') return;
+                input.value = text;
+                window.sendMessage();
+            });
+            suggest.appendChild(chip);
+        });
+    }
+
+    function refreshDynamicChatSuggestions() {
+        if (typeof window.fetchWithAuth !== 'function') return;
+        window.fetchWithAuth('/api/k8s/events?namespace=', { silentErrors: true })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                var items = (data && data.items) || [];
+                var dynamic = [];
+                var seen = {};
+                items.filter(function (evt) {
+                    return String(evt.type || '').toLowerCase() === 'warning';
+                }).forEach(function (evt) {
+                    var name = evt.objectName || (evt.involvedObject && evt.involvedObject.name) || '';
+                    var reason = evt.reason || 'Warning';
+                    if (!name || seen[name]) return;
+                    seen[name] = true;
+                    dynamic.push('왜 ' + name + '에서 ' + reason + ' 이벤트가 발생했어?');
+                });
+                var combined = dynamic.slice(0, 3).concat(DEFAULT_CHAT_SUGGESTIONS).slice(0, 5);
+                renderChatSuggestions(combined);
+            })
+            .catch(function () { /* keep defaults */ });
+    }
 
     var chatMovedNodes = []; // {node, placeholder} moved into the page-head
     var chatSavedInput = null; // placeholder/rows/send label before full view
@@ -326,22 +371,10 @@
             var suggest = document.createElement('div');
             suggest.className = 'chat-suggest';
             suggest.id = 'chat-suggest';
-            CHAT_SUGGESTIONS.forEach(function (text) {
-                var chip = document.createElement('button');
-                chip.type = 'button';
-                chip.className = 'suggest-chip';
-                chip.textContent = text;
-                chip.addEventListener('click', function () {
-                    var input = document.getElementById('ai-input');
-                    if (!input || typeof window.sendMessage !== 'function') return;
-                    input.value = text;
-                    window.sendMessage();
-                });
-                suggest.appendChild(chip);
-            });
             var inputContainer = document.getElementById('ai-input-container');
             if (inputContainer) panel.insertBefore(suggest, inputContainer);
             else panel.appendChild(suggest);
+            renderChatSuggestions(DEFAULT_CHAT_SUGGESTIONS);
         }
         var input = document.getElementById('ai-input');
         if (input && !input.__chatAutoGrow) {
@@ -412,6 +445,7 @@
             panel.style.display = 'flex';
         }
         moveChatHeadTools();
+        refreshDynamicChatSuggestions();
         var input = document.getElementById('ai-input');
         var sendBtn = document.getElementById('send-btn');
         if (input && !chatSavedInput) {
@@ -583,6 +617,31 @@
         }
     }
 
+    function syncTopbarPolicyStatus(policy) {
+        var btn = document.getElementById('policy-status-btn');
+        if (!btn) return;
+        var span = btn.querySelector('span');
+        var dot = btn.querySelector('.dot');
+        if (!span) return;
+        if (!policy) return;
+        var mode = policy.require_approval_for_write ? 'ask 모드' : 'allow 모드';
+        var stateLabel = policy.block_dangerous ? '활성' : '완화';
+        span.innerHTML = '정책 게이트 <strong>' + stateLabel + '</strong> · ' + mode;
+        if (dot) {
+            dot.className = 'dot ' + (policy.require_approval_for_write ? 'green' : 'amber');
+        }
+    }
+
+    function fetchInitialPolicyStatus() {
+        if (typeof window.fetchWithAuth !== 'function') return;
+        window.fetchWithAuth('/api/settings/tool-approval', { silentErrors: true })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) { if (data) syncTopbarPolicyStatus(data); })
+            .catch(function () { /* ignore before login */ });
+    }
+
+    window.syncTopbarPolicyStatus = syncTopbarPolicyStatus;
+
     function init() {
         applyMockupDefaultTheme();
         wrapNavigation();
@@ -590,6 +649,7 @@
         syncOperator();
         syncProdBadge();
         syncClusterMenuAria();
+        fetchInitialPolicyStatus();
         observe(document.getElementById('cluster-dropdown'),
             { attributes: true, attributeFilter: ['class'] }, syncClusterMenuAria);
 

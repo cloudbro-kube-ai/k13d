@@ -2703,21 +2703,21 @@
             width: 100%;
             padding: 12px;
             margin-bottom: 12px;
-            background: var(--bg-primary) !important;
+            background: var(--bg-primary);
             border: 1px solid var(--border-color);
             border-radius: 6px;
-            color: var(--text-primary) !important;
+            color: var(--text-primary);
             font-size: 14px;
-            -webkit-text-fill-color: var(--text-primary) !important;
+            -webkit-text-fill-color: var(--text-primary);
         }
 
         .login-form input[type="text"]:focus,
         .login-form input[type="password"]:focus {
             outline: none;
             border-color: var(--accent-blue);
-            background: var(--bg-primary) !important;
-            color: var(--text-primary) !important;
-            -webkit-text-fill-color: var(--text-primary) !important;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            -webkit-text-fill-color: var(--text-primary);
         }
 
         /* Override browser autofill styles */
@@ -2725,11 +2725,11 @@
         .login-form input:-webkit-autofill:hover,
         .login-form input:-webkit-autofill:focus,
         .login-form input:-webkit-autofill:active {
-            -webkit-box-shadow: 0 0 0 30px var(--bg-primary) inset !important;
-            -webkit-text-fill-color: var(--text-primary) !important;
-            background-color: var(--bg-primary) !important;
-            color: var(--text-primary) !important;
-            caret-color: var(--text-primary) !important;
+            -webkit-box-shadow: 0 0 0 30px var(--panel, var(--bg-primary)) inset !important;
+            -webkit-text-fill-color: var(--text, var(--text-primary)) !important;
+            background-color: var(--panel, var(--bg-primary)) !important;
+            color: var(--text, var(--text-primary)) !important;
+            caret-color: var(--text, var(--text-primary)) !important;
         }
 
         .login-form input::placeholder {

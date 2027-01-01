@@ -45,7 +45,9 @@
             deciding: false,
             error: null
         },
-        incident: { items: [], overview: null, selectedKey: null, error: null },
+        incident: { items: [], overview: null, selectedKey: null, error: null, podLogs: {} },
+        policy: { data: null, loading: false, saving: false, error: null },
+        mcp: { servers: [], tools: [], profiles: [], policy: null, loading: false, error: null, showAddForm: false },
         audit: { logs: [], mode: 'all', source: '', query: '', forbidden: false, error: null }
     };
 
@@ -555,6 +557,19 @@
         copy: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
     };
 
+    function fmtIncidentAge(value) {
+        if (!value) return '';
+        var str = String(value).trim();
+        // If it looks like an ISO timestamp, convert to concise relative time like the mockup ("14분 전")
+        if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+            var d = new Date(str);
+            if (!Number.isNaN(d.getTime())) {
+                return relTime(str);
+            }
+        }
+        return str;
+    }
+
     function incidentTitleHtml(item) {
         var name = item.name || item.kind || '클러스터';
         return '<code>' + esc(name) + '</code> ' + esc(item.reason);
@@ -576,13 +591,14 @@
                 var sub = [item.namespace ? item.namespace + ' 네임스페이스' : '',
                     item.count > 1 ? item.count + '회 발생' : '', item.message]
                     .filter(Boolean).join(' · ');
+                var ageText = fmtIncidentAge(item.lastSeen);
                 return '<button class="mv-anomaly' + (item.key === state.incident.selectedKey ? ' selected' : '') +
                     '" data-mv-incident-item="' + esc(item.key) + '">' +
                     '<span class="mv-sev ' + (item.crit ? 'mv-crit' : 'mv-warn') + '"><span class="mv-dot ' +
                     (item.crit ? 'mv-red' : 'mv-amber') + '"></span>' + (item.crit ? '심각' : '주의') + '</span>' +
-                    '<span class="mv-anomaly-main"><span class="mv-anomaly-title">' + incidentTitleHtml(item) + '</span>' +
-                    '<span class="mv-anomaly-sub">' + esc(sub) + '</span></span>' +
-                    '<span class="mv-anomaly-age">' + esc(item.lastSeen) + '</span>' + MV_ICON.chev + '</button>';
+                    '<span class="mv-anomaly-main"><span class="mv-anomaly-title" title="' + esc((item.name || item.kind || '') + ' ' + item.reason) + '">' + incidentTitleHtml(item) + '</span>' +
+                    '<span class="mv-anomaly-sub" title="' + esc(sub) + '">' + esc(sub) + '</span></span>' +
+                    '<span class="mv-anomaly-age" title="' + esc(item.lastSeen || '') + '">' + esc(ageText) + '</span>' + MV_ICON.chev + '</button>';
             }).join('') + '</div>'
             : emptyHtml('열린 인시던트가 없습니다', 'Warning 이벤트가 없습니다. 클러스터가 조용합니다.');
 
@@ -596,6 +612,7 @@
             '이 기능은 <strong>백엔드 연결 예정(v1.3)</strong>이라 비슷한 사례 검색은 아직 표시되지 않습니다.</div></div></div>' +
             '<div>' + (selected ? incidentDetailHtml(selected)
                 : emptyHtml('선택된 인시던트가 없습니다', '왼쪽 목록에서 인시던트를 고르세요.')) + '</div></div>';
+        if (selected) fetchIncidentPodLogs(selected);
     }
 
     function incidentResourceKey(kind) {
@@ -635,11 +652,12 @@
             return esc([evt.lastSeen, 'Warning', evt.reason, objectLabel, evt.message]
                 .filter(Boolean).join('  '));
         }).join('\n');
+        var ageLabel = fmtIncidentAge(item.lastSeen);
         return '<div class="mv-card">' +
             '<div class="mv-approval-top"><span class="mv-sev ' + (item.crit ? 'mv-crit' : 'mv-warn') + '">' +
             '<span class="mv-dot ' + (item.crit ? 'mv-red' : 'mv-amber') + '"></span>' + (item.crit ? '심각' : '주의') + '</span>' +
-            '<span class="mv-approval-time">' + esc(objectLabel) +
-            (item.lastSeen ? ' · ' + esc(item.lastSeen) : '') + '</span>' +
+            '<span class="mv-approval-time" title="' + esc(item.lastSeen || '') + '">' + esc(objectLabel) +
+            (ageLabel ? ' · ' + esc(ageLabel) : '') + '</span>' +
             '<span class="mv-gate-pill mv-ask" style="margin-left:auto">조사 중 · AI 가설</span></div>' +
             '<h3 class="mv-detail-title" style="margin-top:10px">' + incidentTitleHtml(item) + '</h3>' +
             '<div class="mv-ctx-block"><div class="mv-ctx-label">AI 가설</div>' +
@@ -662,47 +680,59 @@
             '<div class="mv-table-wrap"><table class="mv-table"><tbody>' + relatedRows + '</tbody></table></div>' +
             '<div class="mv-section-head" style="margin-top:22px"><h2>최근 GitOps 변경</h2></div>' +
             '<div class="mv-card"><div class="mv-ctx-text">GitOps 변경 이력 연결은 <strong>백엔드 연결 예정(v1.3)</strong>입니다.</div></div></div>' +
-            '<div><div class="mv-section-head"><h2>로그</h2><span class="mv-section-desc">Loki</span></div>' +
-            '<div class="mv-logbox">로그 수집 연결은 백엔드 연결 예정(v1.3)입니다.</div>' +
+            '<div><div class="mv-section-head"><h2>로그</h2><span class="mv-section-desc">' + (item.kind === 'Pod' ? 'Kubernetes Pod 로그' : 'Loki 연동 예정') + '</span></div>' +
+            '<div class="mv-logbox" id="mv-incident-pod-logs">' +
+            (item.kind === 'Pod'
+                ? esc(state.incident.podLogs[item.key] || '파드 로그를 불러오는 중…')
+                : 'Pod 외 리소스 로그 수집(Loki)은 백엔드 연결 예정(v1.3)입니다.') +
+            '</div>' +
             '<div class="mv-section-head" style="margin-top:22px"><h2>이벤트</h2></div>' +
             '<div class="mv-logbox">' + eventLines + '</div></div></div>';
     }
 
-    /* ---------------- 정책 (표시 전용) ---------------- */
+    function fetchIncidentPodLogs(item) {
+        if (!item || item.kind !== 'Pod' || !item.namespace || !item.name) return;
+        if (state.incident.podLogs[item.key]) return;
+        var key = item.key;
+        var url = '/api/pods/' + encodeURIComponent(item.namespace) + '/' +
+            encodeURIComponent(item.name) + '/logs?tailLines=20&follow=false';
+        mvFetch(url).then(function (r) { return r.ok ? r.text() : ''; }).then(function (text) {
+            var cleaned = (text || '').trim();
+            state.incident.podLogs[key] = cleaned || '(출력된 로그가 없습니다)';
+            var box = document.getElementById('mv-incident-pod-logs');
+            if (box && state.incident.selectedKey === key) {
+                box.textContent = state.incident.podLogs[key];
+            }
+        }).catch(function () {
+            state.incident.podLogs[key] = '(파드 로그를 불러오지 못했습니다)';
+            var box = document.getElementById('mv-incident-pod-logs');
+            if (box && state.incident.selectedKey === key) {
+                box.textContent = state.incident.podLogs[key];
+            }
+        });
+    }
 
-    var POLICY_RULES_EXAMPLE = [
-        ['조회 (get/list/watch)', '전체', '전체', 'allow', '읽기 전용 도구 기본값'],
-        ['로그·이벤트 조회', '전체', 'pods/log, events', 'allow', '근거 수집은 막지 않음'],
-        ['시크릿 조회', '전체', 'secrets', 'deny', '값이 모델 컨텍스트로 새는 것 차단'],
-        ['인터랙티브 명령 (exec -it)', '전체', 'pods/exec', 'deny', '감사 불가능한 세션 차단'],
-        ['scale / set resources', '프로덕션', 'deployments', 'ask', 'replica 2배 초과·limit 변경'],
-        ['ConfigMap 패치', '비프로덕션 영향', 'configmaps', 'allow', '피처 플래그 등'],
-        ['노드 drain', '프로덕션', 'nodes', 'deny', '영향 범위가 너무 큼'],
-        ['네임스페이스 삭제', '전체', 'namespaces', 'deny', '되돌릴 수 없는 변경'],
-        ['그 외 쓰기', '프로덕션', '전체', 'ask', '기본값은 승인 요청으로 전환']
-    ];
+    function selectIncidentByResource(name, namespace, reason) {
+        if (!state.incident.items.length) return;
+        var lowerName = String(name || '').toLowerCase();
+        var lowerNs = String(namespace || '').toLowerCase();
+        var lowerReason = String(reason || '').toLowerCase();
+        var match = state.incident.items.find(function (item) {
+            var okName = !lowerName || String(item.name || '').toLowerCase().indexOf(lowerName) !== -1;
+            var okNs = !lowerNs || String(item.namespace || '').toLowerCase() === lowerNs;
+            var okReason = !lowerReason || String(item.reason || '').toLowerCase() === lowerReason;
+            return okName && okNs && okReason;
+        }) || state.incident.items.find(function (item) {
+            return lowerName && String(item.name || '').toLowerCase().indexOf(lowerName) !== -1;
+        });
+        if (match) {
+            state.incident.selectedKey = match.key;
+            renderIncidents();
+            fetchIncidentPodLogs(match);
+        }
+    }
 
-    var POLICY_YAML_EXAMPLE = [
-        '# k13d-policy.yaml — 예시 (v1.3에서 Git 관리 예정)',
-        'version: 1',
-        'default: ask            # 규칙에 없으면 승인 요청',
-        'production:             # 프로덕션 컨텍스트 자동 강화',
-        '  escalate: ask',
-        'rules:',
-        '  - match: { verb: [get, list, watch] }',
-        '    verdict: allow',
-        '  - match: { resource: secrets }',
-        '    verdict: deny       # 시크릿 값 유출 차단',
-        '  - match: { resource: pods/exec }',
-        '    verdict: deny       # 인터랙티브 세션 차단',
-        '  - match: { verb: [scale, patch], env: production }',
-        '    verdict: ask',
-        '  - match: { verb: drain, env: production }',
-        '    verdict: deny',
-        'verify:',
-        '  after_change: [rollout, error_rate, health]',
-        '  on_failure: propose_rollback'
-    ].join('\n');
+    /* ---------------- 정책 (실제 /api/settings/tool-approval 연동) ---------------- */
 
     function verdictHtml(verdict) {
         var dot = verdict === 'allow' ? 'mv-green' : (verdict === 'ask' ? 'mv-amber' : 'mv-red');
@@ -710,46 +740,177 @@
             verdict.toUpperCase() + '</span>';
     }
 
+    function buildLivePolicyYaml(p) {
+        var patterns = Array.isArray(p.blocked_patterns) && p.blocked_patterns.length
+            ? p.blocked_patterns
+            : ['rm -rf.*', 'kubectl delete ns.*'];
+        var lines = [
+            '# k13d Tool Approval Policy (실제 런타임 설정)',
+            'version: 1',
+            'default: ' + (p.require_approval_for_unknown ? 'ask' : 'allow'),
+            'approval_timeout_seconds: ' + (p.approval_timeout_seconds || 60),
+            'rules:',
+            '  - match: { category: read_only }',
+            '    verdict: ' + (p.auto_approve_read_only ? 'allow' : 'ask'),
+            '  - match: { category: write }',
+            '    verdict: ' + (p.require_approval_for_write ? 'ask' : 'allow'),
+            '  - match: { category: dangerous }',
+            '    verdict: ' + (p.block_dangerous ? 'deny' : 'ask'),
+            '  - match: { category: unknown }',
+            '    verdict: ' + (p.require_approval_for_unknown ? 'ask' : 'allow'),
+            'blocked_patterns:'
+        ];
+        patterns.forEach(function (pat) {
+            lines.push('  - "' + String(pat).replace(/"/g, '\\"') + '"');
+        });
+        return lines.join('\n');
+    }
+
     function renderPolicyPage() {
-        var rows = POLICY_RULES_EXAMPLE.map(function (rule) {
+        setBody(
+            pageHead('정책', 'Policy Gate · 도구 호출 단위 allow / ask / deny 규칙을 실시간으로 관리합니다',
+                '<span class="mv-tag mv-ok" id="mv-policy-live-tag"><span class="mv-dot mv-green"></span>실제 정책 연동 중</span>') +
+            '<div id="mv-policy-body">' + loadingHtml('정책 설정을 불러오는 중…') + '</div>'
+        );
+        loadPolicyData();
+    }
+
+    function loadPolicyData() {
+        var seq = state.loadSeq;
+        state.policy.loading = true;
+        mvFetch('/api/settings/tool-approval').then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(function (data) {
+            if (seq !== state.loadSeq || state.current !== 'policy') return;
+            state.policy.loading = false;
+            state.policy.error = null;
+            state.policy.data = data;
+            if (typeof window.syncTopbarPolicyStatus === 'function') {
+                window.syncTopbarPolicyStatus(data);
+            }
+            renderPolicyBody();
+        }).catch(function (err) {
+            if (seq !== state.loadSeq || state.current !== 'policy') return;
+            state.policy.loading = false;
+            state.policy.error = err && err.message ? err.message : '정책 설정을 불러오지 못했습니다.';
+            renderPolicyBody();
+        });
+    }
+
+    function savePolicyData(nextData) {
+        state.policy.saving = true;
+        mvFetch('/api/settings/tool-approval', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(nextData)
+        }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json().catch(function () { return nextData; });
+        }).then(function () {
+            state.policy.saving = false;
+            state.policy.data = nextData;
+            if (typeof window.syncTopbarPolicyStatus === 'function') {
+                window.syncTopbarPolicyStatus(nextData);
+            }
+            if (typeof window.loadToolApprovalSettings === 'function') {
+                window.loadToolApprovalSettings();
+            }
+            toast('정책 게이트 설정을 저장했습니다.', 'success');
+            renderPolicyBody();
+        }).catch(function () {
+            state.policy.saving = false;
+            toast('정책 저장에 실패했습니다.', 'error');
+        });
+    }
+
+    function renderPolicyBody() {
+        var host = document.getElementById('mv-policy-body');
+        if (!host) return;
+        if (state.policy.error) {
+            host.innerHTML = emptyHtml('정책 설정을 불러오지 못했습니다', state.policy.error, 'policy-refresh');
+            return;
+        }
+        var p = state.policy.data || {
+            auto_approve_read_only: false,
+            require_approval_for_write: true,
+            block_dangerous: true,
+            require_approval_for_unknown: true,
+            approval_timeout_seconds: 60,
+            blocked_patterns: []
+        };
+        var patterns = Array.isArray(p.blocked_patterns) ? p.blocked_patterns : [];
+        var rules = [
+            ['읽기 전용 조회 (get / describe / logs)', '전체', 'read_only', p.auto_approve_read_only ? 'allow' : 'ask', '자동 승인 시 조회 도구가 즉시 실행됩니다'],
+            ['쓰기 · 변경 작업 (apply / scale / rollout)', '전체', 'write', p.require_approval_for_write ? 'ask' : 'allow', '클러스터 상태를 변경하는 도구 호출'],
+            ['위험 · 파괴 명령 (delete ns / drain / force)', '전체', 'dangerous', p.block_dangerous ? 'deny' : 'ask', '되돌리기 어려운 파괴적 명령 차단'],
+            ['미분류 · 사용자 정의 명령', '전체', 'unknown', p.require_approval_for_unknown ? 'ask' : 'allow', '사전 분류되지 않은 명령 기본 판정']
+        ];
+        patterns.forEach(function (pat) {
+            rules.push(['차단 정규식 패턴', '전체', pat, 'deny', '사용자 지정 차단 규칙']);
+        });
+
+        var rows = rules.map(function (rule) {
             return '<tr><td class="mv-name">' + esc(rule[0]) + '</td><td>' + esc(rule[1]) + '</td>' +
                 '<td class="mv-hide-sm"><code>' + esc(rule[2]) + '</code></td>' +
                 '<td>' + verdictHtml(rule[3]) + '</td>' +
                 '<td class="mv-hide-sm">' + esc(rule[4]) + '</td></tr>';
         }).join('');
-        var yamlHtml = esc(POLICY_YAML_EXAMPLE)
-            .replace(/(allow|ask|deny)/g, '<span class="mv-key">$1</span>')
+
+        var yamlText = buildLivePolicyYaml(p);
+        var yamlHtml = esc(yamlText)
+            .replace(/\b(allow|ask|deny)\b/g, '<span class="mv-key">$1</span>')
             .replace(/(#.*)/g, '<span class="mv-cmt">$1</span>');
 
-        setBody(
-            pageHead('정책', 'Policy Gate · 도구 호출 단위 allow / ask / deny — <code>k13d-policy.yaml</code>로 Git 관리 (예정)',
-                '<span class="mv-tag mv-wait"><span class="mv-dot mv-amber"></span>연결 예정 · v1.3</span>') +
-            plannedBanner('정책 게이트 백엔드가 아직 없습니다.') +
+        host.innerHTML =
             '<div class="mv-split mv-wide-left"><div>' +
-            '<div class="mv-section-head"><h2>규칙 (예시)</h2>' +
-            '<span class="mv-section-desc">네임스페이스 · 리소스 · 동사 단위, 위에서부터 먼저 일치하는 규칙 적용</span></div>' +
-            '<div class="mv-table-wrap"><table class="mv-table" aria-label="정책 규칙 예시">' +
-            '<thead><tr><th>동작</th><th>범위</th><th class="mv-hide-sm">리소스</th><th>판정</th><th class="mv-hide-sm">이유</th></tr></thead>' +
+            '<div class="mv-section-head"><h2>적용 중인 정책 규칙</h2>' +
+            '<span class="mv-section-desc">실제 k13d 도구 승인 게이트(/api/settings/tool-approval)와 실시간 동기화됩니다</span></div>' +
+            '<div class="mv-table-wrap"><table class="mv-table" aria-label="정책 규칙">' +
+            '<thead><tr><th>동작</th><th>범위</th><th class="mv-hide-sm">분류 · 패턴</th><th>판정</th><th class="mv-hide-sm">설명</th></tr></thead>' +
             '<tbody>' + rows + '</tbody></table></div>' +
+            '<section class="mv-section" aria-labelledby="mv-policy-edit-title">' +
+            '<div class="mv-section-head"><h2 id="mv-policy-edit-title">게이트 규칙 제어</h2>' +
+            '<span class="mv-section-desc">스위치 변경 시 즉시 백엔드에 반영됩니다</span></div>' +
+            '<div class="mv-card">' +
+            '<div class="mv-setting-row" style="padding-top:0"><div class="mv-grow"><b>읽기 전용 명령 자동 승인</b>' +
+            '<p>kubectl get, describe, logs 등 읽기 도구를 승인 없이 허용(ALLOW)합니다.</p></div>' +
+            '<button type="button" class="mv-switch" role="switch" aria-checked="' + (p.auto_approve_read_only ? 'true' : 'false') +
+            '" data-mv-policy-toggle="auto_approve_read_only" aria-label="읽기 전용 명령 자동 승인"></button></div>' +
+            '<div class="mv-setting-row"><div class="mv-grow"><b>쓰기 작업 승인 필수</b>' +
+            '<p>apply, scale, rollout 등 변경 작업은 승인 대기(ASK)로 전환합니다.</p></div>' +
+            '<button type="button" class="mv-switch" role="switch" aria-checked="' + (p.require_approval_for_write ? 'true' : 'false') +
+            '" data-mv-policy-toggle="require_approval_for_write" aria-label="쓰기 작업 승인 필수"></button></div>' +
+            '<div class="mv-setting-row"><div class="mv-grow"><b>위험 명령 전면 차단</b>' +
+            '<p>위험/파괴적 명령을 승인 대기 대신 즉시 차단(DENY)합니다.</p></div>' +
+            '<button type="button" class="mv-switch" role="switch" aria-checked="' + (p.block_dangerous ? 'true' : 'false') +
+            '" data-mv-policy-toggle="block_dangerous" aria-label="위험 명령 전면 차단"></button></div>' +
+            '<div class="mv-setting-row"><div class="mv-grow"><b>미분류 명령 승인 필수</b>' +
+            '<p>알 수 없는 패턴의 명령은 기본적으로 승인 대기(ASK)합니다.</p></div>' +
+            '<button type="button" class="mv-switch" role="switch" aria-checked="' + (p.require_approval_for_unknown ? 'true' : 'false') +
+            '" data-mv-policy-toggle="require_approval_for_unknown" aria-label="미분류 명령 승인 필수"></button></div>' +
+            '<div class="mv-policy-inputs">' +
+            '  <label>승인 타임아웃 (초)<input type="number" id="mv-policy-timeout" min="10" max="600" value="' + esc(p.approval_timeout_seconds || 60) + '"></label>' +
+            '  <label>차단 패턴 (줄당 정규식 1개)<textarea id="mv-policy-patterns" rows="3" placeholder="rm -rf.*&#10;kubectl delete ns.*">' + esc(patterns.join('\n')) + '</textarea></label>' +
+            '  <div><button type="button" class="mv-btn mv-small mv-approve" data-mv-action="policy-save-advanced">타임아웃 · 차단 패턴 저장</button></div>' +
+            '</div></div></section>' +
             '<section class="mv-section" aria-labelledby="mv-sim-title">' +
             '<div class="mv-section-head"><h2 id="mv-sim-title">정책 시뮬레이션</h2>' +
-            '<span class="mv-section-desc">새 정책을 과거 요청에 적용해 판정 변화를 미리 봅니다</span></div>' +
+            '<span class="mv-section-desc">과거 감사 로그 리플레이 시뮬레이션 (v1.3 예정)</span></div>' +
             '<div class="mv-card"><div class="mv-toolbar" style="margin-top:0">' +
             '<select class="mv-select" disabled aria-label="시뮬레이션할 정책 변경 (연결 예정)">' +
             '<option>프로덕션 scale도 ask → deny로 강화</option>' +
             '<option>스테이징 변경 ask → allow로 완화</option>' +
             '<option>시크릿 조회 deny 범위 확대 (ConfigMap 포함)</option></select>' +
             '<button class="mv-btn mv-small mv-approve" disabled title="백엔드 연결 예정 (v1.3)">과거 요청에 적용해보기</button></div>' +
-            '<p class="mv-ctx-text" style="margin:0">시뮬레이션은 백엔드 연결 후 사용할 수 있습니다 (v1.3).</p>' +
+            '<p class="mv-ctx-text" style="margin:0">과거 요청 일괄 시뮬레이션은 v1.3에서 제공됩니다.</p>' +
             '</div></section></div>' +
-            '<aside class="mv-context" aria-label="정책 파일 미리보기 (예시)">' +
-            '<div class="mv-context-head"><h2>k13d-policy.yaml (예시)</h2>' +
-            '<button class="mv-copy-btn" style="margin-left:auto" data-mv-copy="' + esc(POLICY_YAML_EXAMPLE) +
-            '" aria-label="정책 파일 예시 복사" title="예시 복사">⧉</button></div>' +
+            '<aside class="mv-context" aria-label="현재 정책 미리보기">' +
+            '<div class="mv-context-head"><h2>k13d-policy.yaml</h2>' +
+            '<button class="mv-copy-btn" style="margin-left:auto" data-mv-copy="' + esc(yamlText) +
+            '" data-mv-copy-msg="정책 YAML을 복사했습니다." aria-label="정책 YAML 복사" title="복사">⧉</button></div>' +
             '<div style="margin-top:14px"><pre class="mv-codeblock">' + yamlHtml + '</pre></div>' +
-            '<p class="mv-gate-note">프로덕션 컨텍스트에서는 <strong>ask</strong>가 자동으로 한 단계 강화되는 설계입니다. ' +
-            '정책 변경 자체도 승인 게이트를 거치고 감사 로그에 남습니다. (v1.3)</p></aside></div>'
-        );
+            '<p class="mv-gate-note">상단바의 정책 배지와 홈 컨텍스트 패널이 이 설정과 실시간으로 동기화됩니다.</p></aside></div>';
     }
 
     /* ---------------- 감사 로그 ---------------- */
@@ -912,69 +1073,169 @@
         copyText(text, '감사 로그 ' + rows.length + '건을 복사했습니다.');
     }
 
-    /* ---------------- MCP 연결 (표시 전용) ---------------- */
+    /* ---------------- MCP 연결 (실제 /api/mcp/* 연동) ---------------- */
 
     var MCP_CLIENTS_EXAMPLE = [
-        { name: 'Claude Code', cmd: 'k13d mcp install claude-code', desc: '~/.claude.json에 k13d 서버를 등록합니다.' },
-        { name: 'Cursor', cmd: 'k13d mcp install cursor', desc: '~/.cursor/mcp.json에 등록합니다.' },
-        { name: 'Codex', cmd: 'k13d mcp install codex', desc: '~/.codex/config.toml에 등록합니다.' }
-    ];
-
-    var MCP_TOOLS_EXAMPLE = [
-        ['k8s_get / k8s_list', '조회', 'allow'],
-        ['k8s_logs / k8s_events', '조회', 'allow'],
-        ['prom_query / loki_query', '관측 연동', 'allow'],
-        ['k8s_apply (dry-run)', '변경 미리보기', 'allow'],
-        ['k8s_apply / k8s_scale', '변경', 'ask'],
-        ['k8s_delete', '변경', 'ask'],
-        ['k8s_secret_get', '시크릿', 'deny'],
-        ['k8s_exec (interactive)', '세션', 'deny']
+        { name: 'Claude Code', cmd: 'k13d mcp install claude-code', desc: '~/.claude.json에 k13d MCP 구성을 추가합니다 (인바운드 서버 모드 v1.3 예정).' },
+        { name: 'Cursor', cmd: 'k13d mcp install cursor', desc: '~/.cursor/mcp.json에 등록합니다 (인바운드 서버 모드 v1.3 예정).' },
+        { name: 'Codex', cmd: 'k13d mcp install codex', desc: '~/.codex/config.toml에 등록합니다 (인바운드 서버 모드 v1.3 예정).' }
     ];
 
     function renderMcpPage() {
-        var clients = MCP_CLIENTS_EXAMPLE.map(function (client) {
+        setBody(
+            pageHead('MCP 연결', 'MCP 서버와 도구를 k13d 에이전트에 연결하고 정책 게이트로 제어합니다',
+                '<button type="button" class="mv-btn mv-small" data-mv-action="mcp-refresh">↻ 새로고침</button>') +
+            '<div id="mv-mcp-body">' + loadingHtml('MCP 서버와 도구 목록을 불러오는 중…') + '</div>'
+        );
+        loadMcpData();
+    }
+
+    function loadMcpData() {
+        var seq = state.loadSeq;
+        state.mcp.loading = true;
+        Promise.allSettled([
+            mvFetch('/api/mcp/servers').then(function (r) { return r.ok ? r.json() : { servers: [] }; }),
+            mvFetch('/api/mcp/tools').then(function (r) { return r.ok ? r.json() : { tools: [] }; }),
+            mvFetch('/api/mcp/profiles').then(function (r) { return r.ok ? r.json() : { profiles: [] }; }),
+            mvFetch('/api/settings/tool-approval').then(function (r) { return r.ok ? r.json() : null; })
+        ]).then(function (results) {
+            if (seq !== state.loadSeq || state.current !== 'mcp') return;
+            state.mcp.loading = false;
+            state.mcp.servers = results[0].status === 'fulfilled'
+                ? (results[0].value.servers || results[0].value || []) : [];
+            state.mcp.tools = results[1].status === 'fulfilled'
+                ? (results[1].value.tools || results[1].value || []) : [];
+            state.mcp.profiles = results[2].status === 'fulfilled'
+                ? (results[2].value.profiles || results[2].value || []) : [];
+            state.mcp.policy = results[3].status === 'fulfilled' ? results[3].value : null;
+            if (!Array.isArray(state.mcp.servers)) state.mcp.servers = [];
+            if (!Array.isArray(state.mcp.tools)) state.mcp.tools = [];
+            if (!Array.isArray(state.mcp.profiles)) state.mcp.profiles = [];
+            renderMcpBody();
+        });
+    }
+
+    function inferToolVerdict(toolName) {
+        var lower = String(toolName || '').toLowerCase();
+        if (/delete|remove|drop|drain|exec|kill|destroy/.test(lower)) return 'ask';
+        if (/create|update|apply|patch|scale|restart|write|set|put|post/.test(lower)) return 'ask';
+        return 'allow';
+    }
+
+    function renderMcpBody() {
+        var host = document.getElementById('mv-mcp-body');
+        if (!host) return;
+        var servers = state.mcp.servers;
+        var tools = state.mcp.tools;
+        var profiles = state.mcp.profiles;
+        var policy = state.mcp.policy || {};
+        var connectedCount = servers.filter(function (s) { return s.connected || s.status === 'connected'; }).length;
+
+        var serversHtml = servers.length
+            ? servers.map(function (srv) {
+                var isConnected = srv.connected || srv.status === 'connected';
+                var cmdLine = [srv.command].concat(Array.isArray(srv.args) ? srv.args : []).filter(Boolean).join(' ');
+                return '<div class="mv-card">' +
+                    '<div class="mv-approval-top">' +
+                    '<span class="mv-agent-name" style="font-size:14.5px">' + esc(srv.name) + '</span>' +
+                    '<span class="mv-tag ' + (isConnected ? 'mv-ok' : 'mv-wait') + '" style="margin-left:auto">' +
+                    '<span class="mv-dot ' + (isConnected ? 'mv-green' : 'mv-amber') + '"></span>' +
+                    (isConnected ? '연결됨' : (srv.enabled === false ? '비활성' : '미연결')) + '</span></div>' +
+                    (srv.description ? '<p class="mv-ctx-text" style="margin:6px 0 0">' + esc(srv.description) + '</p>' : '') +
+                    (cmdLine ? '<div class="mv-cmd"><code><span class="mv-prompt">$ </span>' + esc(cmdLine) + '</code>' +
+                        '<button type="button" class="mv-copy-btn" data-mv-copy="' + esc(cmdLine) + '" aria-label="명령 복사">⧉</button></div>' : '') +
+                    '<div class="mv-approval-foot" style="border-top:0;padding-top:10px;margin-top:4px">' +
+                    '<span class="mv-req-meta">도구 ' + esc(String(srv.tool_count || srv.tools?.length || 0)) + '개</span>' +
+                    '<span class="mv-spacer"></span>' +
+                    '<button type="button" class="mv-btn mv-small" data-mv-mcp-toggle="' + esc(srv.name) + '" data-mv-mcp-enabled="' + (srv.enabled === false ? 'false' : 'true') + '">' +
+                    (srv.enabled === false ? '활성화' : '비활성화') + '</button>' +
+                    '<button type="button" class="mv-btn mv-small mv-reject" data-mv-mcp-delete="' + esc(srv.name) + '">삭제</button></div></div>';
+            }).join('')
+            : emptyHtml('등록된 MCP 서버가 없습니다', '아래 원클릭 프로파일을 설치하거나 새 MCP 서버를 추가하세요.');
+
+        var addFormHtml = state.mcp.showAddForm
+            ? '<div class="mv-card mv-mcp-add-form">' +
+              '<div class="mv-ctx-label">새 MCP 서버 추가</div>' +
+              '<div class="mv-policy-inputs">' +
+              '  <label>서버 이름<input type="text" id="mv-mcp-name" placeholder="예: kubernetes-mcp"></label>' +
+              '  <label>실행 명령<input type="text" id="mv-mcp-cmd" placeholder="예: npx"></label>' +
+              '  <label>인자 (쉼표 구분)<input type="text" id="mv-mcp-args" placeholder="예: -y, @anthropic/mcp-server"></label>' +
+              '  <label>설명 (선택)<input type="text" id="mv-mcp-desc" placeholder="클러스터 관리 도구"></label>' +
+              '  <div style="display:flex;gap:8px">' +
+              '    <button type="button" class="mv-btn mv-small mv-approve" data-mv-action="mcp-submit-add">서버 등록</button>' +
+              '    <button type="button" class="mv-btn mv-small" data-mv-action="mcp-cancel-add">취소</button>' +
+              '  </div>' +
+              '</div></div>'
+            : '';
+
+        var profilesHtml = profiles.length
+            ? '<section class="mv-section"><div class="mv-section-head"><h2>추천 MCP 프로파일</h2>' +
+              '<span class="mv-section-desc">원클릭으로 사전 구성된 DevOps MCP 번들을 설치합니다</span></div>' +
+              '<div class="mv-mcp-profile-grid">' +
+              profiles.map(function (prof) {
+                  return '<div class="mv-card" style="margin-bottom:0">' +
+                      '<div class="mv-approval-top"><span class="mv-agent-name">' + esc(prof.name || prof.id) + '</span>' +
+                      (prof.installed ? '<span class="mv-tag mv-ok" style="margin-left:auto">설치됨</span>' : '') + '</div>' +
+                      '<p class="mv-ctx-text" style="margin:6px 0 10px">' + esc(prof.description || '') + '</p>' +
+                      '<button type="button" class="mv-btn mv-small ' + (prof.installed ? '' : 'mv-approve') + '" data-mv-mcp-profile="' + esc(prof.id || prof.name) + '"' + (prof.installed ? ' disabled' : '') + '>' +
+                      (prof.installed ? '이미 설치됨' : '프로파일 설치') + '</button></div>';
+              }).join('') + '</div></section>'
+            : '';
+
+        var toolsRows = tools.length
+            ? tools.map(function (tool) {
+                var name = tool.name || '';
+                var srv = tool.server || tool.server_name || 'mcp';
+                var desc = tool.description || '';
+                return '<tr><td><code>' + esc(name) + '</code></td><td>' + esc(srv) + '</td>' +
+                    '<td class="mv-hide-sm">' + esc(desc) + '</td>' +
+                    '<td>' + verdictHtml(inferToolVerdict(name)) + '</td></tr>';
+            }).join('')
+            : '<tr><td colspan="4" class="mv-ctx-text" style="text-align:center;padding:22px">연결된 MCP 서버에서 검색된 도구가 아직 없습니다.</td></tr>';
+
+        var clientsHtml = MCP_CLIENTS_EXAMPLE.map(function (client) {
             return '<div class="mv-card"><div class="mv-approval-top">' +
-                '<span class="mv-agent-name" style="font-size:14.5px">' + esc(client.name) + '</span>' +
-                '<span class="mv-tag mv-wait" style="margin-left:auto"><span class="mv-dot mv-amber"></span>연결 상태 확인 불가 · 연결 예정</span></div>' +
+                '<span class="mv-agent-name" style="font-size:14px">' + esc(client.name) + '</span>' +
+                '<span class="mv-tag mv-wait" style="margin-left:auto">v1.3 예정</span></div>' +
                 '<p class="mv-ctx-text" style="margin:6px 0 0">' + esc(client.desc) + '</p>' +
                 '<div class="mv-cmd"><code><span class="mv-prompt">$ </span>' + esc(client.cmd) + '</code>' +
-                '<button class="mv-copy-btn" data-mv-copy="' + esc(client.cmd) +
-                '" aria-label="연결 명령 예시 복사" title="예시 복사">⧉</button></div></div>';
-        }).join('');
-        var tools = MCP_TOOLS_EXAMPLE.map(function (tool) {
-            return '<tr><td><code>' + esc(tool[0]) + '</code></td><td>' + esc(tool[1]) + '</td>' +
-                '<td>' + verdictHtml(tool[2]) + '</td></tr>';
+                '<button type="button" class="mv-copy-btn" data-mv-copy="' + esc(client.cmd) + '" aria-label="명령 복사">⧉</button></div></div>';
         }).join('');
 
-        setBody(
-            pageHead('MCP 연결', '쓰던 에이전트에 클러스터 도구를 꽂되, 변경은 정책 게이트와 승인을 거칩니다 (예정)',
-                '<span class="mv-tag mv-wait"><span class="mv-dot mv-amber"></span>연결 예정 · v1.3</span>') +
-            plannedBanner('MCP 연결 상태·설정 백엔드가 아직 없습니다.') +
+        host.innerHTML =
             '<div class="mv-split mv-wide-left"><div>' +
-            '<div class="mv-section-head"><h2>원클릭 설정 (예시)</h2>' +
-            '<span class="mv-section-desc">명령 한 줄로 에이전트 설정 파일에 k13d MCP 서버를 등록합니다</span></div>' +
-            clients +
+            '<div class="mv-section-head"><h2>등록된 MCP 서버</h2>' +
+            '<span class="mv-count-pill mv-neutral">' + servers.length + '</span>' +
+            '<span class="mv-spacer"></span>' +
+            '<button type="button" class="mv-btn mv-small mv-approve" data-mv-action="mcp-open-add">+ 서버 추가</button></div>' +
+            addFormHtml +
+            serversHtml +
+            profilesHtml +
             '<section class="mv-section" aria-labelledby="mv-mcp-tools-title">' +
-            '<div class="mv-section-head"><h2 id="mv-mcp-tools-title">노출 도구와 기본 판정 (예시)</h2>' +
-            '<span class="mv-section-desc">read-only 기본값 — 쓰기 도구는 정책 판정을 통과해야 합니다</span></div>' +
-            '<div class="mv-table-wrap"><table class="mv-table" aria-label="MCP 도구 목록 예시">' +
-            '<thead><tr><th>도구</th><th>종류</th><th>기본 판정</th></tr></thead>' +
-            '<tbody>' + tools + '</tbody></table></div></section></div>' +
-            '<aside class="mv-context" aria-label="연결 상태">' +
-            '<div class="mv-context-head"><h2>연결된 에이전트</h2></div>' +
-            '<div class="mv-ctx-card"><div class="mv-ctx-text">연결된 에이전트 정보는 백엔드 연결 후 표시됩니다 (v1.3).</div></div>' +
+            '<div class="mv-section-head"><h2 id="mv-mcp-tools-title">발견된 MCP 도구</h2>' +
+            '<span class="mv-count-pill mv-neutral">' + tools.length + '</span></div>' +
+            '<div class="mv-table-wrap"><table class="mv-table" aria-label="MCP 도구 목록">' +
+            '<thead><tr><th>도구</th><th>서버</th><th class="mv-hide-sm">설명</th><th>기본 판정</th></tr></thead>' +
+            '<tbody>' + toolsRows + '</tbody></table></div></section>' +
+            '<section class="mv-section"><div class="mv-section-head"><h2>외부 에이전트 원클릭 연결 (Preview)</h2>' +
+            '<span class="mv-section-desc">Claude Code · Cursor · Codex를 k13d 게이트웨이에 연결</span></div>' +
+            clientsHtml + '</section></div>' +
+            '<aside class="mv-context" aria-label="MCP 연결 요약">' +
+            '<div class="mv-context-head"><h2>연결 요약</h2></div>' +
             '<div class="mv-ctx-card">' +
-            '<div class="mv-setting-row" style="padding-top:0"><div class="mv-grow"><b>read-only 기본값</b>' +
-            '<p>새로 연결되는 에이전트는 조회 도구만 허용하고, 쓰기는 승인 요청으로 전환합니다.</p></div>' +
-            '<button class="mv-switch" role="switch" aria-checked="true" disabled ' +
-            'aria-label="read-only 기본값 (연결 예정)" title="백엔드 연결 예정 (v1.3)"></button></div>' +
-            '<div class="mv-setting-row"><div class="mv-grow"><b>세션 기록</b>' +
-            '<p>모든 도구 호출을 감사 로그에 세션 단위로 기록합니다.</p></div>' +
-            '<button class="mv-switch" role="switch" aria-checked="true" disabled ' +
-            'aria-label="세션 기록 (연결 예정)" title="백엔드 연결 예정 (v1.3)"></button></div>' +
-            '<p class="mv-gate-note">설정 변경은 백엔드 연결 후 가능합니다 (v1.3).</p>' +
-            '</div></aside></div>'
-        );
+            '<div class="mv-ctx-label">실시간 상태</div>' +
+            '<div class="mv-ctx-text">등록된 서버 <strong>' + servers.length + '개</strong> 중 <strong>' + connectedCount + '개</strong> 연결됨 · 사용 가능한 도구 <strong>' + tools.length + '개</strong></div>' +
+            '</div>' +
+            '<div class="mv-ctx-card">' +
+            '<div class="mv-setting-row" style="padding-top:0"><div class="mv-grow"><b>쓰기 작업 승인 필수</b>' +
+            '<p>MCP 쓰기 도구 호출 시 승인 대기함(ASK)을 거칩니다.</p></div>' +
+            '<span class="mv-verdict ' + (policy.require_approval_for_write !== false ? 'mv-ask' : 'mv-allow') + '">' +
+            (policy.require_approval_for_write !== false ? 'ASK' : 'ALLOW') + '</span></div>' +
+            '<div class="mv-setting-row"><div class="mv-grow"><b>감사 로그 기록</b>' +
+            '<p>모든 MCP 도구 호출이 로컬 감사 로그에 기록됩니다.</p></div>' +
+            '<span class="mv-verdict mv-allow">활성</span></div>' +
+            '<button type="button" class="mv-btn mv-small" style="margin-top:12px;width:100%" onclick="showMockupView(\'policy\')">정책 게이트에서 조정 →</button>' +
+            '</div></aside></div>';
     }
 
     /* ---------------- events ---------------- */
@@ -1001,6 +1262,61 @@
         if (incidentItem) {
             state.incident.selectedKey = incidentItem.dataset.mvIncidentItem;
             renderIncidents();
+            var pickedInc = state.incident.items.filter(function (i) { return i.key === state.incident.selectedKey; })[0];
+            if (pickedInc) fetchIncidentPodLogs(pickedInc);
+            return;
+        }
+        var policyToggle = event.target.closest('[data-mv-policy-toggle]');
+        if (policyToggle && state.policy.data) {
+            var field = policyToggle.getAttribute('data-mv-policy-toggle');
+            var next = Object.assign({}, state.policy.data);
+            next[field] = !next[field];
+            savePolicyData(next);
+            return;
+        }
+        var mcpToggle = event.target.closest('[data-mv-mcp-toggle]');
+        if (mcpToggle) {
+            var srvName = mcpToggle.getAttribute('data-mv-mcp-toggle');
+            var isEnabled = mcpToggle.getAttribute('data-mv-mcp-enabled') !== 'false';
+            var targetSrv = state.mcp.servers.filter(function (s) { return s.name === srvName; })[0];
+            if (targetSrv) {
+                var updated = Object.assign({}, targetSrv, { enabled: !isEnabled });
+                mvFetch('/api/mcp/servers', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updated)
+                }).then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    toast('MCP 서버 상태를 변경했습니다.', 'success');
+                    loadMcpData();
+                }).catch(function () { toast('MCP 서버 상태 변경에 실패했습니다.', 'error'); });
+            }
+            return;
+        }
+        var mcpDel = event.target.closest('[data-mv-mcp-delete]');
+        if (mcpDel) {
+            var delName = mcpDel.getAttribute('data-mv-mcp-delete');
+            if (!window.confirm('MCP 서버 "' + delName + '"를 삭제할까요?')) return;
+            mvFetch('/api/mcp/servers?name=' + encodeURIComponent(delName), { method: 'DELETE' })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    toast('MCP 서버를 삭제했습니다.', 'success');
+                    loadMcpData();
+                }).catch(function () { toast('MCP 서버 삭제에 실패했습니다.', 'error'); });
+            return;
+        }
+        var mcpProfile = event.target.closest('[data-mv-mcp-profile]');
+        if (mcpProfile) {
+            var profId = mcpProfile.getAttribute('data-mv-mcp-profile');
+            mvFetch('/api/mcp/profiles', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ profile: profId })
+            }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                toast('MCP 프로파일을 설치했습니다.', 'success');
+                loadMcpData();
+            }).catch(function () { toast('MCP 프로파일 설치에 실패했습니다.', 'error'); });
             return;
         }
         var jump = event.target.closest('[data-mv-resource-jump]');
@@ -1020,19 +1336,60 @@
         else if (action === 'incident-open-events') {
             if (typeof window.switchResource === 'function') window.switchResource('events');
         } else if (action === 'incident-ask-chat') {
-            var panel = document.getElementById('ai-panel');
-            var isOpen = panel && (panel.classList.contains('mobile-open') ||
-                (panel.style.display !== 'none' && window.innerWidth > 768));
-            if (!isOpen && typeof window.toggleAIPanel === 'function') window.toggleAIPanel();
-            var input = document.getElementById('ai-input');
             var selected = state.incident.items.filter(function (i) {
                 return i.key === state.incident.selectedKey;
             })[0];
+            if (typeof window.shellNavChat === 'function') {
+                window.shellNavChat();
+            } else {
+                var panel = document.getElementById('ai-panel');
+                var isOpen = panel && (panel.classList.contains('mobile-open') ||
+                    (panel.style.display !== 'none' && window.innerWidth > 768));
+                if (!isOpen && typeof window.toggleAIPanel === 'function') window.toggleAIPanel();
+            }
+            var input = document.getElementById('ai-input');
             if (input && selected) {
                 input.value = selected.reason + ' — ' + (selected.name || '') +
                     ' 인시던트의 원인과 대응 순서를 알려줘';
                 input.focus();
             }
+        } else if (action === 'policy-refresh') {
+            loadPolicyData();
+        } else if (action === 'policy-save-advanced' && state.policy.data) {
+            var timeoutEl = document.getElementById('mv-policy-timeout');
+            var patEl = document.getElementById('mv-policy-patterns');
+            var nextAdv = Object.assign({}, state.policy.data, {
+                approval_timeout_seconds: parseInt(timeoutEl ? timeoutEl.value : '60', 10) || 60,
+                blocked_patterns: (patEl ? patEl.value : '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean)
+            });
+            savePolicyData(nextAdv);
+        } else if (action === 'mcp-refresh') {
+            loadMcpData();
+        } else if (action === 'mcp-open-add') {
+            state.mcp.showAddForm = true;
+            renderMcpBody();
+        } else if (action === 'mcp-cancel-add') {
+            state.mcp.showAddForm = false;
+            renderMcpBody();
+        } else if (action === 'mcp-submit-add') {
+            var mName = (document.getElementById('mv-mcp-name')?.value || '').trim();
+            var mCmd = (document.getElementById('mv-mcp-cmd')?.value || '').trim();
+            var mArgs = (document.getElementById('mv-mcp-args')?.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            var mDesc = (document.getElementById('mv-mcp-desc')?.value || '').trim();
+            if (!mName || !mCmd) {
+                toast('서버 이름과 실행 명령을 입력하세요.', 'error');
+                return;
+            }
+            mvFetch('/api/mcp/servers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: mName, command: mCmd, args: mArgs, description: mDesc, enabled: true })
+            }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                state.mcp.showAddForm = false;
+                toast('MCP 서버를 추가했습니다.', 'success');
+                loadMcpData();
+            }).catch(function () { toast('MCP 서버 추가에 실패했습니다.', 'error'); });
         } else if (action === 'audit-refresh') loadAudit();
         else if (action === 'audit-export') exportAudit();
     }
@@ -1068,6 +1425,7 @@
 
     window.showMockupView = showMockupView;
     window.refreshMockupApprovalsBadge = refreshApprovalsBadge;
+    window.selectMockupIncidentByResource = selectIncidentByResource;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);

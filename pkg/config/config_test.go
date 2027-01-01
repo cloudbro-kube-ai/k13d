@@ -1156,3 +1156,120 @@ func TestConfigSaveLoadRoundTrip(t *testing.T) {
 		t.Error("After switch to solar-pro2, SkipTLSVerify should be false")
 	}
 }
+
+func TestLLMProviders_IsolationAndActivation(t *testing.T) {
+	cfg := &Config{
+		LLM: LLMConfig{
+			Provider: "openai",
+			Model:    "gpt-4o",
+			Endpoint: "https://api.openai.com/v1",
+			APIKey:   "sk-openai-secret",
+		},
+	}
+
+	// EnsureLLMProviders migrates the active cfg.LLM into its own provider slot.
+	cfg.EnsureLLMProviders()
+	if got := cfg.GetProviderAPIKey("openai"); got != "sk-openai-secret" {
+		t.Fatalf("openai key = %q, want %q", got, "sk-openai-secret")
+	}
+	if got := cfg.GetProviderAPIKey("gemini"); got != "" {
+		t.Fatalf("gemini key = %q, want empty", got)
+	}
+
+	// Saving Gemini keeps OpenAI's credentials isolated and does not switch active provider.
+	cfg.SaveProviderConfig("gemini", LLMProviderConfig{
+		Model:    "gemini-2.5-flash",
+		Endpoint: "https://generativelanguage.googleapis.com/v1beta",
+		APIKey:   "AIza-gemini-key",
+	}, false)
+
+	if cfg.LLM.Provider != "openai" || cfg.LLM.APIKey != "sk-openai-secret" {
+		t.Fatalf("active LLM unexpectedly mutated: %+v", cfg.LLM)
+	}
+	if got := cfg.GetProviderAPIKey("gemini"); got != "AIza-gemini-key" {
+		t.Fatalf("gemini key = %q, want %q", got, "AIza-gemini-key")
+	}
+
+	// Updating Gemini model with empty APIKey preserves ONLY Gemini's key.
+	cfg.SaveProviderConfig("gemini", LLMProviderConfig{
+		Model:    "gemini-2.5-pro",
+		Endpoint: "https://generativelanguage.googleapis.com/v1beta",
+	}, false)
+	if got := cfg.GetProviderAPIKey("gemini"); got != "AIza-gemini-key" {
+		t.Fatalf("gemini key not preserved on model update: got %q", got)
+	}
+
+	// Saving Anthropic with empty APIKey must NOT inherit OpenAI's or Gemini's key.
+	cfg.SaveProviderConfig("anthropic", LLMProviderConfig{
+		Model:    "claude-sonnet-4-6",
+		Endpoint: "https://api.anthropic.com",
+	}, false)
+	if got := cfg.GetProviderAPIKey("anthropic"); got != "" {
+		t.Fatalf("anthropic leaked foreign API key: %q", got)
+	}
+
+	// Activating Gemini updates cfg.LLM without touching OpenAI's stored slot.
+	if _, ok := cfg.ActivateProvider("gemini"); !ok {
+		t.Fatal("ActivateProvider(gemini) returned false")
+	}
+	if cfg.LLM.Provider != "gemini" || cfg.LLM.Model != "gemini-2.5-pro" || cfg.LLM.APIKey != "AIza-gemini-key" {
+		t.Fatalf("unexpected active LLM after activate: %+v", cfg.LLM)
+	}
+	if got := cfg.GetProviderAPIKey("openai"); got != "sk-openai-secret" {
+		t.Fatalf("openai key lost after activating gemini: %q", got)
+	}
+
+	// Clearing Gemini's API key clears only Gemini's key, leaving OpenAI intact.
+	cfg.SaveProviderConfig("gemini", LLMProviderConfig{
+		Model:    "gemini-2.5-pro",
+		Endpoint: "https://generativelanguage.googleapis.com/v1beta",
+	}, true)
+	if got := cfg.GetProviderAPIKey("gemini"); got != "" {
+		t.Fatalf("gemini key not cleared: %q", got)
+	}
+	if got := cfg.GetProviderAPIKey("openai"); got != "sk-openai-secret" {
+		t.Fatalf("openai key unexpectedly cleared: %q", got)
+	}
+}
+
+func TestLLMProviders_LegacyEmbeddedMigrationAndYAMLRoundTrip(t *testing.T) {
+	cfg := &Config{
+		LLM: LLMConfig{
+			Provider: "upstage",
+			Model:    "solar-pro2",
+			Endpoint: DefaultSolarEndpoint,
+			APIKey:   "up-secret",
+		},
+		LLMProviders: map[string]LLMProviderConfig{
+			"embedded": {Model: "", Endpoint: ""},
+		},
+	}
+
+	cfg.EnsureLLMProviders()
+	if _, exists := cfg.LLMProviders["embedded"]; exists {
+		t.Fatal("legacy embedded key should be migrated out of LLMProviders")
+	}
+	ollamaCfg, ok := cfg.GetProviderConfig("ollama")
+	if !ok {
+		t.Fatal("expected migrated ollama provider config")
+	}
+	if ollamaCfg.Endpoint != DefaultOllamaEndpoint || ollamaCfg.Model != DefaultOllamaModel {
+		t.Fatalf("unexpected migrated ollama config: %+v", ollamaCfg)
+	}
+
+	data, err := yaml.Marshal(cfg)
+	if err != nil {
+		t.Fatalf("yaml.Marshal error = %v", err)
+	}
+	var loaded Config
+	if err := yaml.Unmarshal(data, &loaded); err != nil {
+		t.Fatalf("yaml.Unmarshal error = %v", err)
+	}
+	loaded.EnsureLLMProviders()
+	if got := loaded.GetProviderAPIKey("upstage"); got != "up-secret" {
+		t.Fatalf("round-trip upstage key = %q, want %q", got, "up-secret")
+	}
+	if got, ok := loaded.GetProviderConfig("ollama"); !ok || got.Model != DefaultOllamaModel {
+		t.Fatalf("round-trip ollama config = (%+v, %v)", got, ok)
+	}
+}

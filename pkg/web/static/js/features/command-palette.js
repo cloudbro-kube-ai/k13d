@@ -52,58 +52,96 @@
 
     function groupTitleOf(item) {
         var group = item.closest ? item.closest('.menu-group') : null;
-        if (!group) return 'Navigation';
+        if (!group) return '클러스터 리소스';
         var title = group.querySelector('.menu-group-title-text');
-        var text = title ? title.textContent.trim() : '';
-        return text || 'Navigation';
+        var text = title ? title.textContent.trim().toUpperCase() : '';
+        var map = {
+            WORKLOADS: '워크로드',
+            NETWORK: '네트워크',
+            'CONFIG & STORAGE': '설정 · 스토리지',
+            CLUSTER: '클러스터',
+            'CUSTOM RESOURCES': '커스텀 리소스',
+            VISUALIZATION: '시각화',
+            MONITORING: '모니터링'
+        };
+        return map[text] || '클러스터 리소스';
     }
 
     function buildCommands() {
         var cmds = [];
 
-        cmds.push({
-            id: 'nav:overview',
-            label: "Today's Cluster (Home)",
-            group: 'Navigation',
-            keywords: 'home overview dashboard today cluster',
-            run: function () { if (typeof showOverviewPanel === 'function') showOverviewPanel(); }
-        });
-
-        document.querySelectorAll('#resource-subnav .menu-item').forEach(function (item) {
-            var labelEl = item.querySelector('.menu-item-text');
-            var label = (labelEl ? labelEl.textContent : item.textContent).trim();
-            if (!label) return;
-            var resource = item.getAttribute('data-resource') || label.toLowerCase();
-            cmds.push({
-                id: 'nav:' + resource,
-                label: label,
-                group: groupTitleOf(item),
-                keywords: resource.replace(/[-_]/g, ' '),
-                run: function () { item.click(); }
-            });
-        });
+        var SCREEN_KEYWORDS = {
+            dashboard: 'home overview dashboard today cluster 홈 오늘 대시보드',
+            approvals: 'approval inbox pending approve 승인 대기 인박스',
+            incident: 'incident alert warning event 인시던트 장애 이상징후',
+            policy: 'policy gate rules allow ask deny 정책 게이트 규칙',
+            audit: 'audit log replay history 감사 로그 이력',
+            resources: 'resources pods deployments services 리소스 파드 디플로이먼트',
+            topology: 'topology graph map flow 토폴로지 그래프 흐름',
+            mcp: 'mcp server tools claude cursor codex 연결 도구',
+            chat: 'ai chat assistant llm 대화 질문 어시스턴트',
+            settings: 'settings config preferences theme provider 설정 환경 테마'
+        };
 
         document.querySelectorAll('#mainNav .nav-item').forEach(function (item) {
             var view = item.getAttribute('data-view');
-            // 홈/리소스/토폴로지/설정 already have commands above or below.
-            if (['approvals', 'incident', 'policy', 'audit', 'mcp', 'chat'].indexOf(view) === -1) return;
+            if (!view) return;
             var labelEl = item.querySelector('.nav-text');
             var label = (labelEl ? labelEl.textContent : item.textContent).trim();
             if (!label) return;
             cmds.push({
-                id: 'nav:mv-' + view,
+                id: 'nav:screen:' + view,
                 label: label,
-                group: view === 'mcp' || view === 'chat' ? '클러스터' : '운영 게이트',
-                keywords: view,
+                group: '화면 이동',
+                keywords: SCREEN_KEYWORDS[view] || view,
                 run: function () { item.click(); }
             });
         });
 
+        document.querySelectorAll('#resource-subnav .menu-item').forEach(function (item) {
+            if (item.style.display === 'none' || item.hidden) return;
+            var labelEl = item.querySelector('.menu-item-text');
+            var label = (labelEl ? labelEl.textContent : item.textContent).trim();
+            if (!label) return;
+            var resource = item.getAttribute('data-resource') || label.toLowerCase();
+            if (resource === 'topology') return;
+            cmds.push({
+                id: 'nav:' + resource,
+                label: label,
+                group: groupTitleOf(item),
+                keywords: resource.replace(/[-_]/g, ' ') + ' 리소스',
+                run: function () { item.click(); }
+            });
+        });
+
+        // Include currently loaded cluster resource instances (top 30) so users can jump straight to a Pod/Deployment.
+        try {
+            if (typeof allData !== 'undefined' && Array.isArray(allData) && typeof currentResource !== 'undefined') {
+                allData.slice(0, 30).forEach(function (res) {
+                    if (!res || !res.name) return;
+                    var ns = res.namespace ? res.namespace + '/' : '';
+                    cmds.push({
+                        id: 'item:' + currentResource + ':' + ns + res.name,
+                        label: ns + res.name,
+                        group: '현재 리소스 (' + currentResource + ')',
+                        keywords: [res.name, res.namespace, res.status, currentResource].filter(Boolean).join(' '),
+                        run: function () {
+                            if (typeof window.selectResourceContext === 'function') {
+                                window.selectResourceContext(res);
+                            } else if (typeof window.showResourceDetail === 'function') {
+                                window.showResourceDetail(res);
+                            }
+                        }
+                    });
+                });
+            }
+        } catch (e) { /* best-effort live items */ }
+
         cmds.push({
             id: 'action:theme',
-            label: 'Toggle Theme (Light/Dark)',
-            group: 'Actions',
-            keywords: 'theme dark light mode appearance',
+            label: '테마 전환 (라이트 / 다크)',
+            group: '빠른 실행',
+            keywords: 'theme dark light mode appearance 테마 다크 라이트',
             run: function () {
                 if (typeof applyTheme !== 'function') return;
                 var current = document.documentElement.getAttribute('data-theme');
@@ -111,35 +149,35 @@
             }
         });
         cmds.push({
-            id: 'action:settings',
-            label: 'Open Settings',
-            group: 'Actions',
-            keywords: 'settings preferences config',
-            run: function () { if (typeof showSettings === 'function') showSettings(); }
-        });
-        cmds.push({
             id: 'action:refresh',
-            label: 'Refresh Data',
-            group: 'Actions',
-            keywords: 'refresh reload update',
-            run: function () { if (typeof refreshData === 'function') refreshData(); }
-        });
-        cmds.push({
-            id: 'action:sidebar',
-            label: 'Toggle Sidebar',
-            group: 'Actions',
-            keywords: 'sidebar menu navigation panel',
-            run: function () { if (typeof toggleSidebar === 'function') toggleSidebar(); }
-        });
-        cmds.push({
-            id: 'action:ai',
-            label: 'Ask AI',
-            group: 'Actions',
-            keywords: 'ai chat question assistant llm',
+            label: '클러스터 데이터 새로고침',
+            group: '빠른 실행',
+            keywords: 'refresh reload update 새로고침 갱신',
             run: function () {
-                var aiInput = document.getElementById('ai-input');
-                if (aiInput) aiInput.focus();
+                if (typeof manualRefresh === 'function') manualRefresh();
+                else if (typeof refreshData === 'function') refreshData();
             }
+        });
+        cmds.push({
+            id: 'action:chat',
+            label: 'AI 대화 열기',
+            group: '빠른 실행',
+            keywords: 'ai chat question assistant llm 질문 대화',
+            run: function () {
+                if (typeof window.shellNavChat === 'function') {
+                    window.shellNavChat();
+                } else {
+                    var aiInput = document.getElementById('ai-input');
+                    if (aiInput) aiInput.focus();
+                }
+            }
+        });
+        cmds.push({
+            id: 'action:settings',
+            label: '설정 열기',
+            group: '빠른 실행',
+            keywords: 'settings preferences config 설정',
+            run: function () { if (typeof showSettings === 'function') showSettings(); }
         });
 
         return cmds;
@@ -199,11 +237,11 @@
         overlay.className = 'cmdk-overlay';
         overlay.hidden = true;
         overlay.innerHTML =
-            '<div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="Command palette">' +
-            '  <input class="cmdk-input" type="text" placeholder="Search screens, resources, actions..."' +
+            '<div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="명령 팔레트">' +
+            '  <input class="cmdk-input" type="text" placeholder="화면 이동, 리소스 검색, 작업 실행…"' +
             '         role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" />' +
             '  <ul class="cmdk-list" id="cmdk-list" role="listbox"></ul>' +
-            '  <div class="cmdk-footer"><span>↑↓ navigate</span><span>Enter run</span><span>Esc close</span></div>' +
+            '  <div class="cmdk-footer"><span><kbd>↑↓</kbd> 이동</span><span><kbd>Enter</kbd> 실행</span><span><kbd>Esc</kbd> 닫기</span></div>' +
             '</div>';
         document.body.appendChild(overlay);
         input = overlay.querySelector('.cmdk-input');
@@ -224,14 +262,14 @@
         if (!filtered.length) {
             var empty = document.createElement('li');
             empty.className = 'cmdk-empty';
-            empty.textContent = 'No matching commands';
+            empty.textContent = '일치하는 항목이 없습니다';
             listEl.appendChild(empty);
             return;
         }
 
         var lastGroup = null;
         filtered.forEach(function (entry, idx) {
-            var groupLabel = entry.recent ? 'Recent' : entry.cmd.group;
+            var groupLabel = entry.recent ? '최근 사용' : entry.cmd.group;
             if (groupLabel !== lastGroup) {
                 lastGroup = groupLabel;
                 var header = document.createElement('li');

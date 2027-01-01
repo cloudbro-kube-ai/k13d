@@ -55,6 +55,7 @@ var JSFiles = []string{
 	"js/features/custom-views/cluster-visualizer.js",
 	"js/features/command-palette.js",
 	"js/features/mockup-views.js",
+	"js/features/resources-context.js",
 	"js/features/shell-nav.js",
 	"js/bootstrap.js",
 }

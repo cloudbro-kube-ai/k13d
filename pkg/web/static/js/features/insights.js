@@ -260,7 +260,11 @@ function showTopology() {
     hideAllCustomViews();
     const mainPanel = document.querySelector('.main-panel');
     const topoContainer = document.getElementById('topology-container');
+    const aiPanel = document.getElementById('ai-panel');
+    const resizeHandle = document.getElementById('resize-handle');
     if (mainPanel) mainPanel.style.display = 'none';
+    if (aiPanel) aiPanel.style.display = 'none';
+    if (resizeHandle) resizeHandle.style.display = 'none';
     if (topoContainer) topoContainer.style.display = 'flex';
 
     // Sync namespace select
@@ -345,9 +349,12 @@ async function loadTopology() {
 
         // After rendering, highlight the focused node
         if (topologyFocusNodeId && topologyGraph) {
-            try {
-                topologyGraph.setElementState(topologyFocusNodeId, ['selected']);
-            } catch (e) { /* node may not exist */ }
+            const targetGraph = topologyGraph;
+            const focusId = topologyFocusNodeId;
+            Promise.resolve(targetGraph.__renderPromise).then(() => {
+                if (topologyGraph !== targetGraph) return;
+                try { targetGraph.setElementState(focusId, ['selected']); } catch (e) { /* node may not exist */ }
+            });
         }
     } catch (err) {
         graphContainer.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--red);">토폴로지를 불러오지 못했습니다: ${escapeHtml(err.message)}</div>`;
@@ -671,17 +678,19 @@ function renderTopologyGraph(nodes, edges) {
         } catch (e) { /* mid-render */ }
     });
 
-    topologyGraph.render();
-
-    if (topologySelectedNode && nodeById.has(topologySelectedNode.id)) {
-        try { topologyGraph.setElementState(topologySelectedNode.id, ['selected']); } catch (e) { /* ignore */ }
-    }
-    requestAnimationFrame(() => {
-        if (topologyGraph) {
-            try { topologyGraph.fitView(); } catch (e) { /* ignore */ }
-            document.dispatchEvent(new CustomEvent('topology-zoom-change', { detail: { fit: true } }));
+    const currentGraph = topologyGraph;
+    const renderPromise = currentGraph.render();
+    currentGraph.__renderPromise = Promise.resolve(renderPromise).then(() => {
+        if (topologyGraph !== currentGraph) return;
+        if (topologySelectedNode && nodeById.has(topologySelectedNode.id)) {
+            try { currentGraph.setElementState(topologySelectedNode.id, ['selected']); } catch (e) { /* ignore */ }
         }
-    });
+        requestAnimationFrame(() => {
+            if (topologyGraph !== currentGraph) return;
+            try { currentGraph.fitView(); } catch (e) { /* ignore */ }
+            document.dispatchEvent(new CustomEvent('topology-zoom-change', { detail: { fit: true } }));
+        });
+    }).catch(() => { /* graph destroyed mid-render */ });
 }
 
 // Mockup context panel: 컨텍스트 head + ctx-card (mark chip, status
@@ -747,9 +756,46 @@ function showTopologyDetail(nodeData) {
         `<div class="topo-ctx-text">${escapeHtml(statusInfo)}</div></div>` +
         '<div class="topo-ctx-block"><div class="topo-ctx-label">AI 분석</div>' +
         '<div class="topo-ctx-text">아래 버튼으로 연결된 흐름까지 포함해 원인과 대응 순서를 물어볼 수 있습니다.</div></div>' +
+        '<div class="topo-ctx-block"><div class="topo-ctx-label">최근 이벤트</div>' +
+        '<div class="topo-ctx-text" id="topo-ctx-events">이벤트를 불러오는 중…</div></div>' +
         infoHtml +
         `<div class="topo-ctx-block"><div class="topo-ctx-label">연결 관계 (${conns.length})</div>${connsHtml}</div>` +
         '</div>';
+
+    // Load live K8s events for the selected topology node
+    if (typeof fetchWithAuth === 'function') {
+        const targetNodeId = nodeData.id;
+        const nsQuery = encodeURIComponent(nodeData.namespace || '');
+        fetchWithAuth(`/api/k8s/events?namespace=${nsQuery}`, { silentErrors: true })
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (!topologySelectedNode || topologySelectedNode.id !== targetNodeId) return;
+                const evHost = document.getElementById('topo-ctx-events');
+                if (!evHost) return;
+                const items = (data && data.items) || [];
+                const matched = items.filter(e => {
+                    const obj = String(e.objectName || e.involvedObject?.name || e.object || '');
+                    return obj === nodeData.name || obj.indexOf(nodeData.name) !== -1;
+                }).slice(0, 4);
+                if (!matched.length) {
+                    evHost.textContent = '최근 이벤트가 없습니다.';
+                    return;
+                }
+                evHost.innerHTML = matched.map(e => {
+                    const isWarn = String(e.type || '').toLowerCase() === 'warning';
+                    return `<div class="topo-ev-row ${isWarn ? 'warn' : 'ok'}">` +
+                        `<strong>${escapeHtml(e.reason || e.type || 'Event')}</strong>` +
+                        `<span>${escapeHtml(e.lastSeen || e.age || '')}</span>` +
+                        `<p>${escapeHtml(e.message || '')}</p></div>`;
+                }).join('');
+            })
+            .catch(() => {
+                const evHost = document.getElementById('topo-ctx-events');
+                if (evHost && topologySelectedNode && topologySelectedNode.id === targetNodeId) {
+                    evHost.textContent = '이벤트를 불러오지 못했습니다.';
+                }
+            });
+    }
 
     body.querySelectorAll('[data-topo-jump]').forEach(btn => {
         btn.addEventListener('click', () => {

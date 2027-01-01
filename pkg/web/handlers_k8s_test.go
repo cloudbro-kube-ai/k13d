@@ -1846,3 +1846,110 @@ func TestHandleGlobalSearch_MethodNotAllowed(t *testing.T) {
 func strPtr(v string) *string {
 	return &v
 }
+
+func TestClusterOverview_SucceededPodsAndHealthIssues(t *testing.T) {
+	replicas := int32(2)
+	fakeClientset := fake.NewClientset( //nolint:staticcheck
+		&corev1.Node{
+			ObjectMeta: metav1.ObjectMeta{Name: "node-ready"},
+			Status: corev1.NodeStatus{
+				Conditions: []corev1.NodeCondition{
+					{Type: corev1.NodeReady, Status: corev1.ConditionTrue},
+				},
+			},
+		},
+		&corev1.Node{
+			ObjectMeta: metav1.ObjectMeta{Name: "node-down"},
+			Status: corev1.NodeStatus{
+				Conditions: []corev1.NodeCondition{
+					{Type: corev1.NodeReady, Status: corev1.ConditionFalse},
+				},
+			},
+		},
+		&corev1.Pod{
+			ObjectMeta: metav1.ObjectMeta{Name: "app-running", Namespace: "default"},
+			Status:     corev1.PodStatus{Phase: corev1.PodRunning},
+		},
+		&corev1.Pod{
+			ObjectMeta: metav1.ObjectMeta{Name: "cron-done", Namespace: "default"},
+			Status:     corev1.PodStatus{Phase: corev1.PodSucceeded},
+		},
+		&corev1.Pod{
+			ObjectMeta: metav1.ObjectMeta{Name: "broken-pod", Namespace: "demo"},
+			Status: corev1.PodStatus{
+				Phase: corev1.PodPending,
+				ContainerStatuses: []corev1.ContainerStatus{
+					{
+						Name: "app",
+						State: corev1.ContainerState{
+							Waiting: &corev1.ContainerStateWaiting{Reason: "ImagePullBackOff"},
+						},
+					},
+				},
+			},
+		},
+		&appsv1.Deployment{
+			ObjectMeta: metav1.ObjectMeta{Name: "api-deploy", Namespace: "demo"},
+			Spec:       appsv1.DeploymentSpec{Replicas: &replicas},
+			Status:     appsv1.DeploymentStatus{ReadyReplicas: 1},
+		},
+	)
+
+	s := &Server{
+		cfg:       &config.Config{Language: "ko"},
+		k8sClient: &k8s.Client{Clientset: fakeClientset},
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/overview", nil)
+	w := httptest.NewRecorder()
+	s.handleClusterOverview(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /api/overview = %d, want 200 (body: %s)", w.Code, w.Body.String())
+	}
+
+	var resp struct {
+		Nodes struct {
+			Total int `json:"total"`
+			Ready int `json:"ready"`
+		} `json:"nodes"`
+		Pods struct {
+			Total     int `json:"total"`
+			Running   int `json:"running"`
+			Succeeded int `json:"succeeded"`
+			Pending   int `json:"pending"`
+			Failed    int `json:"failed"`
+			Healthy   int `json:"healthy"`
+		} `json:"pods"`
+		Deployments struct {
+			Total   int `json:"total"`
+			Healthy int `json:"healthy"`
+		} `json:"deployments"`
+		Issues []overviewHealthIssue `json:"issues"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	if resp.Nodes.Total != 2 || resp.Nodes.Ready != 1 {
+		t.Errorf("nodes = %+v, want total=2 ready=1", resp.Nodes)
+	}
+	if resp.Pods.Total != 3 || resp.Pods.Running != 1 || resp.Pods.Succeeded != 1 || resp.Pods.Pending != 1 || resp.Pods.Healthy != 2 {
+		t.Errorf("pods = %+v, want total=3 running=1 succeeded=1 pending=1 healthy=2", resp.Pods)
+	}
+	if resp.Deployments.Total != 1 || resp.Deployments.Healthy != 0 {
+		t.Errorf("deployments = %+v, want total=1 healthy=0", resp.Deployments)
+	}
+	if len(resp.Issues) != 3 {
+		t.Fatalf("len(issues) = %d, want 3 (got %+v)", len(resp.Issues), resp.Issues)
+	}
+	if resp.Issues[0].Kind != "node" || resp.Issues[0].Name != "node-down" {
+		t.Errorf("issues[0] = %+v, want node/node-down", resp.Issues[0])
+	}
+	if resp.Issues[1].Kind != "deployment" || resp.Issues[1].Name != "api-deploy" || resp.Issues[1].Status != "1/2 ready" {
+		t.Errorf("issues[1] = %+v, want deployment/api-deploy 1/2 ready", resp.Issues[1])
+	}
+	if resp.Issues[2].Kind != "pod" || resp.Issues[2].Name != "broken-pod" || resp.Issues[2].Status != "ImagePullBackOff" {
+		t.Errorf("issues[2] = %+v, want pod/broken-pod ImagePullBackOff", resp.Issues[2])
+	}
+}

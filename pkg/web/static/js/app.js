@@ -836,6 +836,7 @@ async function showLogin() {
 // Update login page UI based on auth mode (token vs local)
 function updateLoginPageForAuthMode(status) {
     const authModeEl = document.getElementById('auth-mode-indicator');
+    const subEl = document.getElementById('login-sub');
     const tokenForm = document.getElementById('token-login-form');
     const passwordForm = document.getElementById('password-login-form');
 
@@ -845,29 +846,61 @@ function updateLoginPageForAuthMode(status) {
         // Token authentication mode - show token form only
         authModeEl.className = 'auth-mode-indicator token-mode';
         authModeEl.innerHTML = '🔐 Kubernetes Token 인증 모드';
+        if (subEl) subEl.textContent = 'Kubernetes ServiceAccount 토큰으로 콘솔에 접속합니다.';
         tokenForm.classList.add('active');
+        tokenForm.style.display = 'block';
         passwordForm.classList.remove('active');
+        passwordForm.style.display = 'none';
 
         // Focus on token input
         setTimeout(() => {
-            document.getElementById('login-token').focus();
+            document.getElementById('login-token')?.focus();
         }, 100);
     } else if (authMode === 'local') {
         // Local authentication mode - show password form only
         authModeEl.className = 'auth-mode-indicator local-mode';
         authModeEl.innerHTML = '👤 로컬 계정 인증 모드';
+        if (subEl) subEl.textContent = '로컬 인증으로 콘솔에 접속합니다. 단일 바이너리, 로컬 우선.';
         tokenForm.classList.remove('active');
+        tokenForm.style.display = 'none';
         passwordForm.classList.add('active');
+        passwordForm.style.display = 'block';
 
         // Focus on username input
         setTimeout(() => {
-            document.getElementById('login-username').focus();
+            document.getElementById('login-username')?.focus();
         }, 100);
     } else {
         // Default or mixed mode - show token form
         authModeEl.style.display = 'none';
+        if (subEl) subEl.textContent = 'Kubernetes ServiceAccount 토큰으로 콘솔에 접속합니다.';
         tokenForm.classList.add('active');
+        tokenForm.style.display = 'block';
         passwordForm.classList.remove('active');
+        passwordForm.style.display = 'none';
+    }
+}
+
+function submitActiveLogin() {
+    const passwordForm = document.getElementById('password-login-form');
+    const isPasswordActive = passwordForm && (
+        passwordForm.classList.contains('active') ||
+        getComputedStyle(passwordForm).display !== 'none'
+    );
+    if (isPasswordActive) {
+        login();
+    } else {
+        loginWithToken();
+    }
+}
+
+function showSsoPreviewToast(provider) {
+    const msg = `${provider} SSO는 Preview입니다. 현재는 로컬 인증으로 로그인하세요.`;
+    if (typeof showToast === 'function') {
+        showToast(msg, 'info');
+    } else {
+        const errEl = document.getElementById('login-error');
+        if (errEl) errEl.textContent = msg;
     }
 }
 
@@ -5273,7 +5306,7 @@ function addRowClickHandlers() {
         const nameCell = row.querySelector('td:first-child');
         if (nameCell && item.name) nameCell.title = item.name;
 
-        // Left click - show detail panel (but not if clicking on action buttons)
+        // Left click - populate inline context panel (mockup); double-click opens full modal
         row.onclick = (e) => {
             // Ignore clicks on action buttons or their container
             if (e.target.closest('.resource-actions') || e.target.closest('.resource-action-btn')) {
@@ -5281,6 +5314,16 @@ function addRowClickHandlers() {
             }
             document.querySelectorAll('#table-body tr.selected').forEach(r => r.classList.remove('selected'));
             row.classList.add('selected');
+            if (typeof window.selectResourceContext === 'function') {
+                window.selectResourceContext(item);
+            } else {
+                showResourceDetail(item);
+            }
+        };
+        row.ondblclick = (e) => {
+            if (e.target.closest('.resource-actions') || e.target.closest('.resource-action-btn')) {
+                return;
+            }
             showResourceDetail(item);
         };
 

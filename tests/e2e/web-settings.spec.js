@@ -31,9 +31,12 @@ async function openSettings(page) {
 }
 
 async function switchTab(page, name, selector) {
-  // Settings is a full-screen section page (mockup), not a tabbed modal:
-  // every former tab is a section below the mockup sections. Scroll the
-  // section into view instead of clicking a tab.
+  // Legacy sections live inside the collapsible #settings-advanced-drawer so
+  // the default Settings view matches the concise 4-section mockup layout.
+  await page.evaluate(() => {
+    const drawer = document.getElementById('settings-advanced-drawer');
+    if (drawer) drawer.open = true;
+  });
   await page.locator(selector).scrollIntoViewIfNeeded();
   await expect(page.locator(selector)).toBeVisible();
 }
