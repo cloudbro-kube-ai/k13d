@@ -31,19 +31,17 @@ async function openSettings(page) {
 }
 
 async function switchTab(page, name, selector) {
-  // Match by onclick target so the helper keeps working in any UI language.
-  const tabIds = {
-    General: 'general',
-    AI: 'ai',
-    MCP: 'mcp',
-    Security: 'security',
-    Metrics: 'metrics',
-    Notifications: 'notifications',
-    Admin: 'admin',
-    About: 'about'
-  };
-  await page.locator(`.tab[onclick="switchSettingsTab('${tabIds[name]}')"]`).click();
+  // Settings is a full-screen section page (mockup), not a tabbed modal:
+  // every former tab is a section below the mockup sections. Scroll the
+  // section into view instead of clicking a tab.
+  await page.locator(selector).scrollIntoViewIfNeeded();
   await expect(page.locator(selector)).toBeVisible();
+}
+
+async function closeSettingsView(page) {
+  // No close button in the mockup view; leaving via the sidebar hides it.
+  await page.locator('.nav-item[data-view="dashboard"]').click();
+  await expect(page.locator('#settings-modal')).toBeHidden();
 }
 
 async function fetchJSON(page, url, options = {}) {
@@ -167,7 +165,7 @@ function normalizeNotificationRestore(original) {
   return payload;
 }
 
-test('settings modal exercises each tab and persists configurable state', async ({ page, request }) => {
+test('settings view exercises each section and persists configurable state', async ({ page, request }) => {
   const unique = Date.now();
   const tempMCPName = `pw-e2e-mcp-${unique}`;
   const tempUser = `pw_e2e_user_${unique}`;
@@ -205,11 +203,10 @@ test('settings modal exercises each tab and persists configurable state', async 
     await setClassToggle(page, '#setting-streaming', false);
     await setClassToggle(page, '#setting-auto-refresh', false);
     await page.selectOption('#setting-refresh-interval', '120');
-    await page.selectOption('#setting-theme', 'dark');
+    await page.locator('#settings-theme-seg [data-theme-choice="dark"]').click();
 
-    // General settings auto-save on change (debounced); close and verify persistence.
-    await page.getByRole('button', { name: 'Close settings' }).click();
-    await expect(page.locator('#settings-modal')).toBeHidden();
+    // General settings auto-save on change (debounced); leave and verify persistence.
+    await closeSettingsView(page);
     await expect
       .poll(async () => (await fetchJSON(page, '/api/settings')).data.language, { timeout: 10000 })
       .toBe(desiredLanguage);
@@ -413,8 +410,7 @@ test('settings modal exercises each tab and persists configurable state', async 
     await expect(page.locator('#about-version')).not.toContainText('Loading');
     await expect(page.locator('#about-build-time')).not.toContainText('Loading');
 
-    await page.getByRole('button', { name: 'Close settings' }).click();
-    await expect(page.locator('#settings-modal')).toBeHidden();
+    await closeSettingsView(page);
   } finally {
     await fetchJSON(page, `/api/mcp/servers?name=${encodeURIComponent(tempMCPName)}`, { method: 'DELETE' });
     await fetchJSON(page, `/api/admin/users/${encodeURIComponent(tempUser)}`, { method: 'DELETE' });
