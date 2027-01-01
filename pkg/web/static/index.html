@@ -76,7 +76,7 @@
         <div class="login-form-wrap login-right">
             <div class="login-card login-box">
                 <h2>로그인</h2>
-                <p class="sub">로컬 인증으로 콘솔에 접속합니다. 단일 바이너리, 로컬 우선.</p>
+                <p class="sub" id="login-sub">로컬 인증으로 콘솔에 접속합니다. 단일 바이너리, 로컬 우선.</p>
 
                 <!-- Auth Mode Indicator (kept for app.js; the mockup card
                      has no mode banner, so it is visually hidden) -->
@@ -84,11 +84,9 @@
 
                 <div class="login-error" id="login-error" role="alert" aria-live="polite"></div>
 
-                <!-- Token Login Form (for token mode): mockup .field shape.
-                     .login-form.active is display:contents so the card's
-                     flex order can place the context field between the
-                     credential fields and the login button, as in the
-                     mockup, for both auth modes. -->
+                <!-- Token Login Form (for token mode): server.go injects
+                     style="display:block" onto the active form, so the card
+                     uses natural block DOM order matching the mockup. -->
                 <div id="token-login-form" class="login-form">
                     <div class="field field-token">
                         <label for="login-token">ServiceAccount 토큰</label>
@@ -130,7 +128,6 @@
                             </div>
                         </div>
                     </div>
-                    <button class="btn approve login-btn" onclick="loginWithToken()">로그인하고 대시보드 열기</button>
                 </div>
 
                 <!-- Password Login Form (for local mode): mockup fields -->
@@ -147,13 +144,10 @@
                         <div class="hint">서버를 처음 실행하면 터미널에 임시 비밀번호가 출력됩니다.</div>
                         <div class="term login-terminal-hint">$ k13d serve<br/><span class="ok">✓</span> k13d listening on http://localhost:8080<br/>&nbsp;&nbsp;admin 임시 비밀번호: <span class="ok">(터미널 출력 확인)</span> (최초 로그인 후 변경)</div>
                     </div>
-                    <button class="btn approve login-btn" onclick="login()">로그인하고 대시보드 열기</button>
                 </div>
 
-                <!-- Cluster context selection (#156): populated from the
-                     previous session cache; applied right after login
-                     because /api/contexts requires authentication.
-                     Flex order puts it above the login button (mockup). -->
+                <!-- Cluster context selection (#156): sits naturally between
+                     credentials and submit button, identical to the mockup. -->
                 <div class="field login-context" id="login-context">
                     <label for="login-context-select">클러스터 컨텍스트</label>
                     <select id="login-context-select" onchange="onLoginContextChange(this.value)"><option value="">기본 컨텍스트</option></select>
@@ -163,10 +157,12 @@
                     </div>
                 </div>
 
+                <button class="btn approve login-btn" id="login-submit-btn" type="button" onclick="submitActiveLogin()">로그인하고 대시보드 열기</button>
+
                 <!-- SSO providers are Preview (#156): mockup divider + sso-btn -->
                 <div class="divider">또는</div>
-                <button class="btn sso-btn" type="button" data-sso="OIDC" disabled title="OIDC SSO는 Preview입니다">OIDC로 로그인 <span class="preview-badge">PREVIEW</span></button>
-                <button class="btn sso-btn" type="button" data-sso="LDAP" disabled title="LDAP SSO는 Preview입니다">LDAP으로 로그인 <span class="preview-badge">PREVIEW</span></button>
+                <button class="btn sso-btn" type="button" data-sso="OIDC" onclick="showSsoPreviewToast('OIDC')">OIDC로 로그인 <span class="preview-badge">PREVIEW</span></button>
+                <button class="btn sso-btn" type="button" data-sso="LDAP" onclick="showSsoPreviewToast('LDAP')">LDAP으로 로그인 <span class="preview-badge">PREVIEW</span></button>
                 <p class="login-foot login-footer">로컬 인증으로 접속합니다. 정책·승인·감사·검증을 거치며, 데이터는 로컬을 떠나지 않습니다.</p>
             </div>
         </div>
@@ -271,12 +267,15 @@
                     </div>
                 </div>
             </div>
-                <div class="search-container search-btn">
+                <div class="search-container search-btn" role="button" tabindex="0" aria-label="명령 팔레트 열기 (⌘K)"
+                    onclick="if (event.target.id !== 'global-search' && !event.target.closest('#search-results')) { openCommandPalette(); }"
+                    onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); openCommandPalette(); }">
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
                     <input type="text" class="global-search" id="global-search" placeholder="리소스 이동, 액션 실행, AI에게 질문…"
                         aria-label="리소스 이동, 액션 실행, AI에게 질문"
+                        onclick="openCommandPalette(); this.blur();"
                         oninput="handleGlobalSearchInput(event)" onkeydown="handleGlobalSearchKeydown(event)"
-                        onfocus="showSearchResults()" autocomplete="off">
+                        autocomplete="off" readonly>
                     <kbd aria-hidden="true">⌘K</kbd>
                     <div class="search-results" id="search-results"></div>
                 </div>
@@ -540,7 +539,7 @@
                         </div>
                     </div>
                 </nav>
-                <!-- Main Panel -->
+                <!-- Main Panel (mockup: 리소스 3탭 + 더보기 드롭다운 + 좌측 테이블 / 우측 컨텍스트 2단) -->
                 <div class="main-panel" id="main-panel" role="main">
                     <div class="panel-header">
                         <div class="panel-header-copy">
@@ -550,9 +549,26 @@
                         </div>
                         <div class="panel-actions">
                             <select class="namespace-select" id="namespace-select" onchange="onNamespaceChange()">
-                                <option value="">All Namespaces</option>
+                                <option value="">모든 네임스페이스</option>
                             </select>
                             <button class="refresh-btn" onclick="refreshData()">새로고침</button>
+                        </div>
+                    </div>
+                    <div class="res-tabs-bar" id="res-tabs-bar" role="tablist" aria-label="리소스 종류">
+                        <button type="button" class="res-tab active" role="tab" aria-selected="true" data-res-tab="pods" onclick="switchResource('pods')">
+                            Pods <span class="res-tab-count" id="tab-count-pods"></span>
+                        </button>
+                        <button type="button" class="res-tab" role="tab" aria-selected="false" data-res-tab="deployments" onclick="switchResource('deployments')">
+                            Deployments <span class="res-tab-count" id="tab-count-deployments"></span>
+                        </button>
+                        <button type="button" class="res-tab" role="tab" aria-selected="false" data-res-tab="services" onclick="switchResource('services')">
+                            Services <span class="res-tab-count" id="tab-count-services"></span>
+                        </button>
+                        <div class="res-more-wrap" id="res-more-wrap">
+                            <button type="button" class="res-tab res-more-btn" id="res-more-btn" aria-haspopup="menu" aria-expanded="false" onclick="toggleResourceMoreMenu(event)">
+                                <span id="res-more-label">더보기</span><span class="res-more-caret" aria-hidden="true">▾</span>
+                            </button>
+                            <div class="res-more-menu" id="res-more-menu" role="menu" aria-label="전체 쿠버네티스 리소스" hidden></div>
                         </div>
                     </div>
                     <div class="filter-bar">
@@ -564,34 +580,46 @@
                         </button>
                         <div id="filter-chips"></div>
                         <div class="active-filters" id="active-column-filters"></div>
-                        <span class="filter-shortcut-hint" style="font-size: 12px; color: var(--text-3); margin-left: auto;">/ 검색 |
-                            Ctrl+F 컬럼</span>
+                        <span class="filter-shortcut-hint" style="font-size: 12px; color: var(--text-3); margin-left: auto;">/ 검색 · 더블클릭 YAML 상세</span>
                     </div>
-                    <div class="table-container">
-                        <table>
-                            <thead id="table-header"></thead>
-                            <tbody id="table-body"></tbody>
-                        </table>
-                    </div>
-                    <!-- Pagination -->
-                    <div class="pagination-container" id="pagination-container">
-                        <div class="pagination-info" id="pagination-info">
-                            Showing 0 items
+                    <div class="res-split">
+                        <div class="res-table-col">
+                            <div class="table-container">
+                                <table>
+                                    <thead id="table-header"></thead>
+                                    <tbody id="table-body"></tbody>
+                                </table>
+                            </div>
+                            <!-- Pagination -->
+                            <div class="pagination-container" id="pagination-container">
+                                <div class="pagination-info" id="pagination-info">
+                                    Showing 0 items
+                                </div>
+                                <div class="pagination-controls">
+                                    <select class="page-size-select" id="page-size-select" onchange="onPageSizeChange()">
+                                        <option value="25">25 / page</option>
+                                        <option value="50" selected>50 / page</option>
+                                        <option value="100">100 / page</option>
+                                        <option value="200">200 / page</option>
+                                        <option value="-1">All</option>
+                                    </select>
+                                    <button class="pagination-btn" id="prev-page-btn" onclick="goToPrevPage()" disabled>←
+                                        이전</button>
+                                    <span id="page-indicator">1 / 1</span>
+                                    <button class="pagination-btn" id="next-page-btn" onclick="goToNextPage()" disabled>다음
+                                        →</button>
+                                </div>
+                            </div>
                         </div>
-                        <div class="pagination-controls">
-                            <select class="page-size-select" id="page-size-select" onchange="onPageSizeChange()">
-                                <option value="25">25 / page</option>
-                                <option value="50" selected>50 / page</option>
-                                <option value="100">100 / page</option>
-                                <option value="200">200 / page</option>
-                                <option value="-1">All</option>
-                            </select>
-                            <button class="pagination-btn" id="prev-page-btn" onclick="goToPrevPage()" disabled>←
-                                Prev</button>
-                            <span id="page-indicator">1 / 1</span>
-                            <button class="pagination-btn" id="next-page-btn" onclick="goToNextPage()" disabled>Next
-                                →</button>
-                        </div>
+                        <aside class="res-context" id="resource-context-panel" aria-label="리소스 컨텍스트">
+                            <div class="res-ctx-head">
+                                <h2>컨텍스트</h2>
+                                <span class="res-ctx-kind" id="res-ctx-kind">Pods</span>
+                            </div>
+                            <div class="res-ctx-body" id="res-ctx-body">
+                                <div class="res-ctx-empty">목록에서 리소스를 선택하면 상태, 이벤트, 최근 로그가 여기에 표시됩니다.</div>
+                            </div>
+                        </aside>
                     </div>
                 </div>
 
@@ -664,88 +692,108 @@
                     </div>
                 </div>
 
-                <!-- Overview Container -->
+                <!-- Overview Container (mockup: 오늘의 클러스터 2단 레이아웃) -->
                 <div class="custom-view-container" id="overview-container" style="display:none;">
                     <div class="custom-view-toolbar page-head">
                         <div>
                             <h1>오늘의 클러스터</h1>
                             <p class="page-date"><span class="overview-context" id="overview-context"></span></p>
                         </div>
-                        <div class="health" role="img" aria-label="클러스터 건강 점수">
-                            <div class="health-ring">
-                                <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="var(--border)" stroke-width="4"/><circle id="health-ring-progress" cx="27" cy="27" r="23" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>
-                                <span class="health-num" id="health-score-num">–</span>
+                        <div class="health-wrap">
+                            <button type="button" class="health" id="health-score-btn" aria-label="클러스터 건강 점수" aria-expanded="false" aria-describedby="health-score-popover" onclick="toggleHomeHealthDetail()">
+                                <div class="health-ring">
+                                    <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="var(--border)" stroke-width="4"/><circle id="health-ring-progress" cx="27" cy="27" r="23" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>
+                                    <span class="health-num" id="health-score-num">–</span>
+                                </div>
+                                <div class="health-meta">
+                                    <div class="health-label">건강 점수 <span class="health-info-dot" aria-hidden="true">?</span></div>
+                                    <div class="health-state" id="health-score-state">확인 중</div>
+                                </div>
+                            </button>
+                            <div class="health-popover" id="health-score-popover" role="tooltip">
+                                <div class="health-pop-empty">클러스터 건강 지표를 불러오는 중입니다…</div>
                             </div>
-                            <div><div class="health-label">건강 점수</div><div class="health-state" id="health-score-state">확인 중</div></div>
                         </div>
                         <button class="btn small overview-refresh-btn" onclick="loadOverviewData()">새로고침</button>
                     </div>
                     <div class="custom-view-body" id="overview-body">
-                        <div class="overview-cards" id="overview-cards">
-                            <div class="overview-card">
-                                <div class="overview-card-icon" style="background: var(--accent-green);">N</div>
-                                <div class="overview-card-content">
-                                    <div class="overview-card-value" id="ov-nodes-ready">-/-</div>
-                                    <div class="overview-card-label">노드 Ready</div>
+                        <div class="home-dash-grid">
+                            <div class="home-dash-main">
+                                <p class="home-summary-line" id="home-summary-line">클러스터 상태를 확인하는 중입니다…</p>
+                                <div class="overview-cards" id="overview-cards">
+                                    <div class="overview-card">
+                                        <div class="overview-card-icon" style="background: var(--accent-green);">N</div>
+                                        <div class="overview-card-content">
+                                            <div class="overview-card-value" id="ov-nodes-ready">-/-</div>
+                                            <div class="overview-card-label">노드 Ready</div>
+                                        </div>
+                                    </div>
+                                    <div class="overview-card">
+                                        <div class="overview-card-icon" style="background: var(--accent-blue);">P</div>
+                                        <div class="overview-card-content">
+                                            <div class="overview-card-value" id="ov-pods-running">-/-</div>
+                                            <div class="overview-card-label">실행 중 파드</div>
+                                        </div>
+                                    </div>
+                                    <div class="overview-card">
+                                        <div class="overview-card-icon" style="background: var(--accent-purple);">D</div>
+                                        <div class="overview-card-content">
+                                            <div class="overview-card-value" id="ov-deploy-healthy">-/-</div>
+                                            <div class="overview-card-label">정상 디플로이먼트</div>
+                                        </div>
+                                    </div>
+                                    <div class="overview-card">
+                                        <div class="overview-card-icon" style="background: var(--accent-cyan);">NS</div>
+                                        <div class="overview-card-content">
+                                            <div class="overview-card-value" id="ov-namespaces">-</div>
+                                            <div class="overview-card-label">네임스페이스</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="overview-sections home-sections">
+                                    <div class="overview-section home-approvals-section">
+                                        <div class="home-sec-head">
+                                            <h3>승인 대기 <span class="home-count" id="home-approvals-count"></span></h3>
+                                            <button type="button" class="home-sec-link" onclick="showMockupView('approvals')">전체 보기 →</button>
+                                        </div>
+                                        <div class="home-list" id="home-approvals">
+                                            <p class="home-empty">승인 요청을 불러오는 중…</p>
+                                        </div>
+                                    </div>
+                                    <div class="overview-section">
+                                        <div class="home-sec-head">
+                                            <h3>이상 징후 <span class="home-count" id="home-anomalies-count"></span></h3>
+                                            <button type="button" class="home-sec-link" onclick="showMockupView('incident')">인시던트 열기 →</button>
+                                        </div>
+                                        <div class="home-list" id="home-anomalies">
+                                            <p class="home-empty">이상 징후를 확인하는 중…</p>
+                                        </div>
+                                    </div>
+                                    <div class="overview-section">
+                                        <div class="home-sec-head">
+                                            <h3>최근 AI 행동</h3>
+                                            <button type="button" class="home-sec-link" onclick="showMockupView('audit')">감사 로그 →</button>
+                                        </div>
+                                        <div class="home-list" id="home-ai-activity">
+                                            <p class="home-empty">최근 AI 활동을 불러오는 중…</p>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="overview-card">
-                                <div class="overview-card-icon" style="background: var(--accent-blue);">P</div>
-                                <div class="overview-card-content">
-                                    <div class="overview-card-value" id="ov-pods-running">-/-</div>
-                                    <div class="overview-card-label">실행 중 파드</div>
+                            <aside class="home-dash-context" aria-label="홈 컨텍스트 패널">
+                                <div class="home-ctx-head">
+                                    <h2>컨텍스트</h2>
+                                    <span class="home-ctx-sub" id="home-ctx-sub">실시간 요약</span>
                                 </div>
-                            </div>
-                            <div class="overview-card">
-                                <div class="overview-card-icon" style="background: var(--accent-purple);">D</div>
-                                <div class="overview-card-content">
-                                    <div class="overview-card-value" id="ov-deploy-healthy">-/-</div>
-                                    <div class="overview-card-label">정상 디플로이먼트</div>
+                                <div class="home-ctx-card" id="home-evidence-card">
+                                    <div class="home-ctx-label">근거 및 빠른 조사</div>
+                                    <p class="home-ctx-text">승인 카드를 선택하면 명령과 판단 근거가 여기에 표시됩니다.</p>
                                 </div>
-                            </div>
-                            <div class="overview-card">
-                                <div class="overview-card-icon" style="background: var(--accent-cyan);">NS</div>
-                                <div class="overview-card-content">
-                                    <div class="overview-card-value" id="ov-namespaces">-</div>
-                                    <div class="overview-card-label">네임스페이스</div>
+                                <div class="home-ctx-card" id="home-gate-card">
+                                    <div class="home-ctx-label">정책 게이트</div>
+                                    <p class="home-ctx-text">정책 상태를 불러오는 중…</p>
                                 </div>
-                            </div>
-                        </div>
-                        <div class="overview-sections home-sections">
-                            <div class="overview-section home-approvals-section">
-                                <h3>승인 대기 <span class="home-count" id="home-approvals-count"></span></h3>
-                                <div class="home-list" id="home-approvals">
-                                    <p class="home-empty">승인 요청을 불러오는 중…</p>
-                                </div>
-                            </div>
-                            <div class="overview-section">
-                                <h3>이상 징후</h3>
-                                <div class="home-list" id="home-anomalies">
-                                    <p class="home-empty">Loading anomalies...</p>
-                                </div>
-                            </div>
-                            <div class="overview-section">
-                                <h3>최근 AI 행동</h3>
-                                <div class="home-list" id="home-ai-activity">
-                                    <p class="home-empty">Loading AI activity...</p>
-                                </div>
-                            </div>
-                            <div class="overview-section">
-                                <h3>빠른 이동</h3>
-                                <div class="overview-actions">
-                                    <button class="overview-action-btn" onclick="switchResource('pods')">Pods</button>
-                                    <button class="overview-action-btn"
-                                        onclick="switchResource('deployments')">Deployments</button>
-                                    <button class="overview-action-btn"
-                                        onclick="switchResource('services')">Services</button>
-                                    <button class="overview-action-btn" onclick="switchResource('nodes')">Nodes</button>
-                                    <button class="overview-action-btn" onclick="showTopology()">Topology</button>
-                                    <button class="overview-action-btn"
-                                        onclick="showMetricsDashboard()">Metrics</button>
-                                    <button class="overview-action-btn"
-                                        onclick="showApplicationsView()">Applications</button>
-                                </div>
-                            </div>
+                            </aside>
                         </div>
                     </div>
                 </div>
@@ -771,26 +819,25 @@
                 <!-- Topology Tree View Container -->
                 <div class="custom-view-container" id="topology-tree-container" style="display:none;">
                     <div class="custom-view-toolbar">
-                        <h2>Topology Tree</h2>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <select id="topo-tree-type-select" onchange="loadTopologyTreeData()">
+                        <h2>토폴로지 트리</h2>
+                        <div class="custom-view-toolbar-actions">
+                            <select id="topo-tree-type-select" onchange="loadTopologyTreeData()" aria-label="리소스 종류">
                                 <option value="deploy">Deployments</option>
                                 <option value="sts">StatefulSets</option>
                                 <option value="ds">DaemonSets</option>
                                 <option value="job">Jobs</option>
                                 <option value="cj">CronJobs</option>
                             </select>
-                            <select id="topo-tree-ns-select" onchange="loadTopologyTreeData()">
-                                <option value="">All Namespaces</option>
+                            <select id="topo-tree-ns-select" onchange="loadTopologyTreeData()" aria-label="네임스페이스">
+                                <option value="">모든 네임스페이스</option>
                             </select>
-                            <button onclick="loadTopologyTreeData()">↻ Refresh</button>
+                            <button type="button" id="topo-tree-refresh-btn" onclick="loadTopologyTreeData()">↻ 새로고침</button>
                             <div class="toolbar-separator"></div>
-                            <button onclick="showTopology()" title="View resource relationships as a graph">Graph
-                                View</button>
+                            <button type="button" id="topo-tree-graph-btn" class="btn small approve" onclick="showTopology()" title="그래프 뷰로 돌아가기">그래프 보기</button>
                         </div>
                     </div>
                     <div class="custom-view-body" id="topo-tree-body">
-                        <div class="loading-placeholder">Loading topology tree...</div>
+                        <div class="loading-placeholder">토폴로지 트리를 불러오는 중…</div>
                     </div>
                 </div>
 
@@ -1045,8 +1092,26 @@
         <div class="page-head"><div><h1>설정</h1><p class="page-date">AI 프로바이더, 테마, 안전장치, 실험 기능</p></div></div>
 
         <section aria-labelledby="setProviderTitle">
-          <div class="section-head"><h2 id="setProviderTitle">AI 프로바이더</h2><span class="section-desc">내장 어시스턴트와 인시던트 분석에 사용 · 키는 로컬에만 저장</span></div>
+          <div class="section-head"><h2 id="setProviderTitle">AI 프로바이더</h2><span class="section-desc">프로바이더별 설정을 따로 저장하고 실제로 사용할 모델을 선택합니다 · 키는 로컬에만 저장</span></div>
           <div class="card settings-card">
+            <!-- 현재 사용 중인 AI 모델 요약 + 빠른 전환 바 -->
+            <div class="llm-active-bar" id="settings-active-llm-bar">
+              <div class="llm-active-info">
+                <span class="llm-active-dot" id="settings-active-dot" aria-hidden="true"></span>
+                <div>
+                  <div class="llm-active-label">현재 사용 중인 모델</div>
+                  <div class="llm-active-value" id="settings-active-summary">불러오는 중…</div>
+                </div>
+              </div>
+              <div class="llm-active-switcher">
+                <label class="sr-only" for="settings-active-provider-select">사용할 프로바이더 빠른 전환</label>
+                <select id="settings-active-provider-select" onchange="activateConfiguredProvider(this.value)" aria-label="사용할 프로바이더 빠른 전환">
+                  <option value="">설정된 프로바이더 없음</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="llm-grid-label">프로바이더별 설정 편집 <span class="llm-grid-hint">카드를 눌러 각 프로바이더의 API 키·모델을 개별 저장하세요</span></div>
             <div class="provider-grid" id="settings-provider-grid" role="group" aria-label="AI 프로바이더 선택"></div>
             <!-- 기존 저장 로직이 읽는 프로바이더 select. 화면에서는 위 카드 그리드가 선택 UI다. -->
             <select id="setting-llm-provider" class="settings-visually-hidden" tabindex="-1" aria-hidden="true" onchange="onProviderChanged()">
@@ -1060,6 +1125,10 @@
                                     <option value="bedrock">AWS Bedrock</option>
                                     <option value="azopenai">Azure OpenAI</option>
                                 </select>
+            <div class="llm-editor-head">
+              <span class="llm-editor-title" id="llm-editor-title">프로바이더 설정</span>
+              <span class="llm-editor-badge" id="llm-editor-badge"></span>
+            </div>
             <div class="settings-two-col">
               <div class="field" style="margin:0"><label for="setting-llm-model">모델</label>
                 <div class="ai-model-select-wrapper">
@@ -1082,11 +1151,14 @@
                                     <input type="password" id="setting-llm-apikey" placeholder="sk-... / up_... / AIza..."
                                         oninput="onApiKeyInput()">
                                     <button type="button" id="ai-apikey-toggle" onclick="toggleApiKeyVisibility()" class="ai-btn-icon" aria-label="API 키 표시 전환">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M9.9 4.24A9.12 9.12 0 0 1 5.64 0.5 18.45 18.45 0 0 1 12.8 9.9M18.16 14.34A18.45 18.45 0 0 1 14.8 12.8 9.12 9.12 0 0 1 20.5 5.64"/></svg>
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off hidden"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M9.9 4.24A9.12 9.12 0 0 1 5.64 0.5 18.45 18.45 0 0 1 12.8 9.9M18.16 14.34A18.45 18.45 0 0 1 14.8 12.8 9.12 9.12 0 0 1 20.5 5.64"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off hidden"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
                                     </button>
                                 </div>
-                                <div class="ai-apikey-hint" id="ai-apikey-hint" data-i18n="settings_api_key_placeholder">Enter your API key</div>
+                                <div class="ai-apikey-meta-row">
+                                  <div class="ai-apikey-hint" id="ai-apikey-hint" data-i18n="settings_api_key_placeholder">Enter your API key</div>
+                                  <button type="button" id="ai-clear-apikey-btn" class="ai-clear-key-btn" onclick="clearSelectedProviderAPIKey()" hidden>저장된 키 삭제</button>
+                                </div>
                                 <div id="ai-apikey-link-container" style="font-size:11px;margin-top:4px;"></div>
               </div>
             </div>
@@ -1104,8 +1176,11 @@
                             <button type="button" id="ai-test-connection-btn" onclick="testLLMConnection()" class="btn small">
                                 <span id="ai-test-btn-text" data-i18n="settings_test_connection">Test Connection</span>
                             </button>
-                            <button type="button" id="ai-save-btn" onclick="saveLLMSettings()" class="btn small approve">
-                                <span data-i18n="settings_save_llm">Save LLM Settings</span>
+                            <button type="button" id="ai-save-provider-only-btn" onclick="saveLLMSettings({ activate: false })" class="btn small">
+                                <span>설정만 저장</span>
+                            </button>
+                            <button type="button" id="ai-save-btn" onclick="saveLLMSettings({ activate: true })" class="btn small approve">
+                                <span>저장하고 사용하기</span>
                             </button>
               </div>
             </div>
@@ -1164,6 +1239,14 @@
             </div>
           </div>
         </section>
+
+        <!-- 레거시 고급 설정은 기본 화면을 목업의 4섹션처럼 간결하게 유지하기 위해 접힘 드로어로 정리 -->
+        <details class="settings-advanced-drawer" id="settings-advanced-drawer">
+          <summary class="settings-advanced-summary">
+            <span>고급 · 시스템 설정</span>
+            <span class="settings-advanced-sub">일반 · AI 안전장치 · MCP · 보안 · 메트릭 · 알림 · 관리자 · 정보</span>
+          </summary>
+          <div class="settings-advanced-body">
 
         <section class="settings-extra-section" aria-labelledby="settings-general-title">
           <div class="section-head"><h2 id="settings-general-title">일반</h2><span class="section-desc">언어, 로그 레벨, 시간대, 자동 새로고침</span></div>
@@ -1246,7 +1329,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="settings-section">
+                    <div class="settings-section settings-theme-legacy-hidden" style="display:none;">
                         <h4 data-i18n="settings_theme">Theme / Skin</h4>
                         <div class="settings-row">
                             <div>
@@ -2129,6 +2212,9 @@
 
                 <!-- Notifications Tab -->
         </section>
+
+          </div>
+        </details>
 
         </div>
       </div>

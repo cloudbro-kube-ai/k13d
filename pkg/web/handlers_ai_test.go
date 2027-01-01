@@ -1394,3 +1394,253 @@ func TestWebAssistantStreamFilter(t *testing.T) {
 		t.Fatalf("expected final natural-language answer to pass through, got %q", got)
 	}
 }
+
+// ==================== Per-Provider LLM Settings Tests ====================
+
+func TestHandleLLMProviders_GetAndIsolatedSaveAndActivate(t *testing.T) {
+	t.Setenv("K13D_CONFIG", t.TempDir()+"/config.yaml")
+
+	s := setupAITestServer(t, false)
+	s.cfg.LLM = config.LLMConfig{
+		Provider: "openai",
+		Model:    "gpt-4o",
+		Endpoint: "https://api.openai.com/v1",
+		APIKey:   "sk-openai-1234567890",
+	}
+
+	// 1. GET returns masked per-provider state and active runtime summary.
+	getReq := httptest.NewRequest(http.MethodGet, "/api/settings/llm/providers", nil)
+	getW := httptest.NewRecorder()
+	s.handleLLMProviders(getW, getReq)
+	if getW.Code != http.StatusOK {
+		t.Fatalf("GET /api/settings/llm/providers = %d, want 200 (body: %s)", getW.Code, getW.Body.String())
+	}
+	if strings.Contains(getW.Body.String(), "sk-openai-1234567890") {
+		t.Fatal("GET /api/settings/llm/providers must never expose raw API keys")
+	}
+
+	var listResp struct {
+		Active struct {
+			Provider  string `json:"provider"`
+			Model     string `json:"model"`
+			HasAPIKey bool   `json:"has_api_key"`
+		} `json:"active"`
+		Providers []struct {
+			Provider     string `json:"provider"`
+			Model        string `json:"model"`
+			HasAPIKey    bool   `json:"has_api_key"`
+			MaskedAPIKey string `json:"masked_api_key"`
+			Configured   bool   `json:"configured"`
+			IsActive     bool   `json:"is_active"`
+		} `json:"providers"`
+	}
+	if err := json.Unmarshal(getW.Body.Bytes(), &listResp); err != nil {
+		t.Fatalf("Failed to decode GET response: %v", err)
+	}
+	if listResp.Active.Provider != "openai" || listResp.Active.Model != "gpt-4o" || !listResp.Active.HasAPIKey {
+		t.Fatalf("unexpected active summary: %+v", listResp.Active)
+	}
+
+	var foundOpenAI, foundGemini bool
+	for _, p := range listResp.Providers {
+		if p.Provider == "openai" {
+			foundOpenAI = true
+			if !p.IsActive || !p.Configured || !p.HasAPIKey || p.MaskedAPIKey == "" {
+				t.Errorf("unexpected openai provider entry: %+v", p)
+			}
+		}
+		if p.Provider == "gemini" {
+			foundGemini = true
+			if p.IsActive || p.Configured || p.HasAPIKey {
+				t.Errorf("unexpected gemini provider entry before save: %+v", p)
+			}
+		}
+	}
+	if !foundOpenAI || !foundGemini {
+		t.Fatalf("expected openai and gemini in provider list (foundOpenAI=%v, foundGemini=%v)", foundOpenAI, foundGemini)
+	}
+
+	// 2. Save Gemini with activate=false: must NOT change active provider (still openai).
+	saveGeminiBody, _ := json.Marshal(map[string]interface{}{
+		"provider": "gemini",
+		"model":    "gemini-2.5-flash",
+		"endpoint": "https://generativelanguage.googleapis.com/v1beta",
+		"api_key":  "AIza-gemini-secret-key",
+		"activate": false,
+	})
+	putReq := httptest.NewRequest(http.MethodPut, "/api/settings/llm/providers", bytes.NewReader(saveGeminiBody))
+	putW := httptest.NewRecorder()
+	s.handleLLMProviders(putW, putReq)
+	if putW.Code != http.StatusOK {
+		t.Fatalf("PUT gemini (activate=false) = %d, want 200 (body: %s)", putW.Code, putW.Body.String())
+	}
+	if s.cfg.LLM.Provider != "openai" || s.cfg.LLM.APIKey != "sk-openai-1234567890" {
+		t.Fatalf("active provider unexpectedly changed: %+v", s.cfg.LLM)
+	}
+	if got := s.cfg.GetProviderAPIKey("gemini"); got != "AIza-gemini-secret-key" {
+		t.Fatalf("gemini stored key = %q, want %q", got, "AIza-gemini-secret-key")
+	}
+
+	// 3. One-click switch to already-saved Gemini via { provider: "gemini", activate: true }.
+	switchBody, _ := json.Marshal(map[string]interface{}{
+		"provider": "gemini",
+		"activate": true,
+	})
+	swReq := httptest.NewRequest(http.MethodPut, "/api/settings/llm/providers", bytes.NewReader(switchBody))
+	swW := httptest.NewRecorder()
+	s.handleLLMProviders(swW, swReq)
+	if swW.Code != http.StatusOK {
+		t.Fatalf("PUT switch to gemini = %d, want 200 (body: %s)", swW.Code, swW.Body.String())
+	}
+	if s.cfg.LLM.Provider != "gemini" || s.cfg.LLM.Model != "gemini-2.5-flash" || s.cfg.LLM.APIKey != "AIza-gemini-secret-key" {
+		t.Fatalf("active LLM after switch = %+v", s.cfg.LLM)
+	}
+	if got := s.cfg.GetProviderAPIKey("openai"); got != "sk-openai-1234567890" {
+		t.Fatalf("openai key lost after switching to gemini: %q", got)
+	}
+
+	// 4. Clear OpenAI key only: Gemini remains active and retains its key.
+	clearBody, _ := json.Marshal(map[string]interface{}{
+		"provider":      "openai",
+		"model":         "gpt-4o",
+		"endpoint":      "https://api.openai.com/v1",
+		"clear_api_key": true,
+		"activate":      false,
+	})
+	clReq := httptest.NewRequest(http.MethodPut, "/api/settings/llm/providers", bytes.NewReader(clearBody))
+	clW := httptest.NewRecorder()
+	s.handleLLMProviders(clW, clReq)
+	if clW.Code != http.StatusOK {
+		t.Fatalf("PUT clear openai key = %d, want 200 (body: %s)", clW.Code, clW.Body.String())
+	}
+	if got := s.cfg.GetProviderAPIKey("openai"); got != "" {
+		t.Fatalf("openai key should be cleared, got %q", got)
+	}
+	if s.cfg.LLM.Provider != "gemini" || s.cfg.LLM.APIKey != "AIza-gemini-secret-key" {
+		t.Fatalf("clearing openai key affected active gemini: %+v", s.cfg.LLM)
+	}
+}
+
+func TestHandleLLMSettings_DoesNotLeakAPIKeyAcrossProviders(t *testing.T) {
+	t.Setenv("K13D_CONFIG", t.TempDir()+"/config.yaml")
+
+	s := setupAITestServer(t, false)
+	s.cfg.LLM = config.LLMConfig{
+		Provider: "openai",
+		Model:    "gpt-4o",
+		Endpoint: "https://api.openai.com/v1",
+		APIKey:   "sk-openai-only-key",
+	}
+
+	// Switch to Anthropic via legacy PUT /api/settings/llm with empty api_key.
+	body, _ := json.Marshal(map[string]interface{}{
+		"provider": "anthropic",
+		"model":    "claude-sonnet-4-6",
+		"endpoint": "https://api.anthropic.com",
+		"api_key":  "",
+	})
+	req := httptest.NewRequest(http.MethodPut, "/api/settings/llm", bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	s.handleLLMSettings(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("PUT /api/settings/llm = %d, want 200 (body: %s)", w.Code, w.Body.String())
+	}
+	if s.cfg.LLM.Provider != "anthropic" {
+		t.Fatalf("active provider = %q, want anthropic", s.cfg.LLM.Provider)
+	}
+	if s.cfg.LLM.APIKey != "" {
+		t.Fatalf("anthropic leaked openai key: %q", s.cfg.LLM.APIKey)
+	}
+	// OpenAI's own key must still be preserved in its isolated slot.
+	if got := s.cfg.GetProviderAPIKey("openai"); got != "sk-openai-only-key" {
+		t.Fatalf("openai key lost after switching to anthropic: %q", got)
+	}
+}
+
+func TestHandleAvailableModels_UsesNonActiveProviderStoredKey(t *testing.T) {
+	mock := llmhttp.NewMockProviderServer("gemini", "ok")
+	defer mock.Close()
+
+	s := setupAITestServer(t, false)
+	// Active provider is OpenAI, while Gemini is saved separately in LLMProviders.
+	s.cfg.LLM = config.LLMConfig{
+		Provider: "openai",
+		Model:    "gpt-4o",
+		Endpoint: "https://api.openai.com/v1",
+		APIKey:   "sk-openai-active-key",
+	}
+	s.cfg.SaveProviderConfig("gemini", config.LLMProviderConfig{
+		Model:    "gemini-2.5-flash",
+		Endpoint: mock.URL(),
+		APIKey:   "stored-gemini-nonactive-key",
+	}, false)
+
+	body, _ := json.Marshal(map[string]string{
+		"provider": "gemini",
+		"api_key":  "",
+		"endpoint": mock.URL(),
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/llm/available-models", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	s.handleAvailableModels(w, req)
+
+	var resp struct {
+		Models []string `json:"models"`
+		Error  string   `json:"error"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("Failed to decode response: %v (body: %s)", err, w.Body.String())
+	}
+	if resp.Error != "" {
+		t.Fatalf("unexpected error fetching non-active gemini models: %s", resp.Error)
+	}
+	if len(resp.Models) == 0 {
+		t.Fatalf("expected non-empty models list for non-active gemini provider")
+	}
+}
+
+func TestHandleLLMTest_UsesNonActiveProviderStoredKey(t *testing.T) {
+	mock := llmhttp.NewMockProviderServer("openai", "ok")
+	defer mock.Close()
+
+	s := setupAITestServer(t, false)
+	// Active provider is Gemini, while OpenAI is saved separately in LLMProviders.
+	s.cfg.LLM = config.LLMConfig{
+		Provider: "gemini",
+		Model:    "gemini-2.5-flash",
+		Endpoint: "https://generativelanguage.googleapis.com/v1beta",
+		APIKey:   "AIza-active-gemini",
+	}
+	s.cfg.SaveProviderConfig("openai", config.LLMProviderConfig{
+		Model:    "gpt-4o",
+		Endpoint: mock.URL(),
+		APIKey:   "sk-stored-nonactive-openai",
+	}, false)
+
+	body, _ := json.Marshal(map[string]string{
+		"provider": "openai",
+		"model":    "gpt-4o",
+		"endpoint": mock.URL(),
+		"api_key":  "",
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/llm/test", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	s.handleLLMTest(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("POST /api/llm/test = %d, want 200 (body: %s)", w.Code, w.Body.String())
+	}
+	var resp struct {
+		Connected bool   `json:"connected"`
+		Provider  string `json:"provider"`
+		Error     string `json:"error"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+	if !resp.Connected {
+		t.Fatalf("expected non-active openai connection test to succeed with stored key, got error=%q (body: %s)", resp.Error, w.Body.String())
+	}
+}

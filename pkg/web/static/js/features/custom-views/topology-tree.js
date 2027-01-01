@@ -1,5 +1,14 @@
 function showTopologyTreeView() {
+    if (typeof window.exitTopologyFullscreen === 'function') {
+        window.exitTopologyFullscreen();
+    }
     showCustomView('topology-tree-container', 'topology-tree');
+    // Match Topology / Home / Settings: give the tree view full width without
+    // the legacy side AI panel crowding or overlapping the top-right toolbar.
+    const aiPanel = document.getElementById('ai-panel');
+    const resizeHandle = document.getElementById('resize-handle');
+    if (aiPanel) aiPanel.style.display = 'none';
+    if (resizeHandle) resizeHandle.style.display = 'none';
     loadTopologyTreeData();
 }
 

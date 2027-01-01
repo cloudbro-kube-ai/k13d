@@ -106,6 +106,249 @@ func (s *Server) handleAgentSettings(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// supportedLLMProviderOrder defines the stable display order for per-provider settings.
+var supportedLLMProviderOrder = []string{
+	"upstage",
+	"openai",
+	"anthropic",
+	"gemini",
+	"ollama",
+	"bedrock",
+	"openrouter",
+	"litellm",
+	"azopenai",
+}
+
+func defaultEndpointForProvider(provider string) string {
+	switch provider {
+	case "upstage":
+		return "https://api.upstage.ai/v1"
+	case "openai":
+		return "https://api.openai.com/v1"
+	case "openrouter":
+		return "https://openrouter.ai/api/v1"
+	case "litellm":
+		return "http://localhost:4000"
+	case "ollama":
+		return config.DefaultOllamaEndpoint
+	case "gemini":
+		return "https://generativelanguage.googleapis.com/v1beta"
+	case "anthropic":
+		return "https://api.anthropic.com"
+	default:
+		return ""
+	}
+}
+
+func isProviderConfigured(provider string, pcfg config.LLMProviderConfig) bool {
+	if strings.TrimSpace(pcfg.Model) == "" {
+		return false
+	}
+	switch provider {
+	case "ollama", "bedrock", "litellm":
+		return true
+	default:
+		return strings.TrimSpace(pcfg.APIKey) != ""
+	}
+}
+
+// handleLLMProviders manages per-provider LLM settings and active model selection.
+// GET returns all providers' saved state (keys masked) plus active runtime status.
+// PUT saves a single provider's isolated settings and optionally activates it.
+func (s *Server) handleLLMProviders(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	switch r.Method {
+	case http.MethodGet:
+		s.aiMu.Lock()
+		s.cfg.EnsureLLMProviders()
+		activeProvider := config.NormalizeLLMProvider(strings.TrimSpace(s.cfg.LLM.Provider))
+		activeModel := s.cfg.LLM.Model
+		activeEndpoint := s.cfg.LLM.Endpoint
+		activeHasKey := s.cfg.LLM.APIKey != ""
+		activeReady := s.aiClient != nil && s.aiClient.IsReady()
+
+		seen := make(map[string]bool, len(supportedLLMProviderOrder))
+		providers := make([]map[string]interface{}, 0, len(supportedLLMProviderOrder))
+		appendProvider := func(id string) {
+			if seen[id] {
+				return
+			}
+			seen[id] = true
+			pcfg, exists := s.cfg.GetProviderConfig(id)
+			endpoint := pcfg.Endpoint
+			if endpoint == "" && !exists {
+				endpoint = defaultEndpointForProvider(id)
+			}
+			providers = append(providers, map[string]interface{}{
+				"provider":         id,
+				"model":            pcfg.Model,
+				"endpoint":         endpoint,
+				"has_api_key":      pcfg.APIKey != "",
+				"masked_api_key":   config.MaskAPIKey(pcfg.APIKey),
+				"region":           pcfg.Region,
+				"azure_deployment": pcfg.AzureDeployment,
+				"skip_tls_verify":  pcfg.SkipTLSVerify,
+				"use_json_mode":    pcfg.UseJSONMode,
+				"reasoning_effort": pcfg.ReasoningEffort,
+				"configured":       isProviderConfigured(id, pcfg),
+				"saved":            exists,
+				"is_active":        id == activeProvider,
+			})
+		}
+		for _, id := range supportedLLMProviderOrder {
+			appendProvider(id)
+		}
+		for id := range s.cfg.LLMProviders {
+			appendProvider(id)
+		}
+		s.aiMu.Unlock()
+
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"active": map[string]interface{}{
+				"provider":    activeProvider,
+				"model":       activeModel,
+				"endpoint":    activeEndpoint,
+				"has_api_key": activeHasKey,
+				"ready":       activeReady,
+			},
+			"providers": providers,
+		})
+
+	case http.MethodPut:
+		var req struct {
+			Provider        string `json:"provider"`
+			Model           string `json:"model"`
+			Endpoint        string `json:"endpoint"`
+			APIKey          string `json:"api_key"`
+			ClearAPIKey     bool   `json:"clear_api_key"`
+			Region          string `json:"region"`
+			AzureDeployment string `json:"azure_deployment"`
+			SkipTLSVerify   bool   `json:"skip_tls_verify"`
+			UseJSONMode     bool   `json:"use_json_mode"`
+			ReasoningEffort string `json:"reasoning_effort"`
+			Activate        bool   `json:"activate"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			WriteError(w, NewAPIError(ErrCodeBadRequest, "Invalid request body"))
+			return
+		}
+		req.Provider = strings.TrimSpace(req.Provider)
+		req.Model = strings.TrimSpace(req.Model)
+		if req.Provider == "" {
+			WriteError(w, NewAPIError(ErrCodeBadRequest, "Provider is required"))
+			return
+		}
+		if config.NormalizeLLMProvider(req.Provider) != req.Provider {
+			WriteError(w, NewAPIError(ErrCodeBadRequest, removedEmbeddedLLMMessage()))
+			return
+		}
+
+		s.aiMu.Lock()
+		s.cfg.EnsureLLMProviders()
+
+		// Allow switching directly to an already-configured provider by sending
+		// only { provider, activate: true } when model/endpoint are omitted.
+		existing, hasExisting := s.cfg.GetProviderConfig(req.Provider)
+		if req.Activate && req.Model == "" && req.Endpoint == "" && req.APIKey == "" && !req.ClearAPIKey && hasExisting && existing.Model != "" {
+			req.Model = existing.Model
+			req.Endpoint = existing.Endpoint
+			req.Region = existing.Region
+			req.AzureDeployment = existing.AzureDeployment
+			req.SkipTLSVerify = existing.SkipTLSVerify
+			req.UseJSONMode = existing.UseJSONMode
+			req.ReasoningEffort = existing.ReasoningEffort
+		}
+
+		if req.Activate && req.Model == "" {
+			s.aiMu.Unlock()
+			WriteError(w, NewAPIError(ErrCodeBadRequest, "Model is required to activate a provider"))
+			return
+		}
+
+		saved := s.cfg.SaveProviderConfig(req.Provider, config.LLMProviderConfig{
+			Model:           req.Model,
+			Endpoint:        req.Endpoint,
+			APIKey:          req.APIKey,
+			Region:          req.Region,
+			AzureDeployment: req.AzureDeployment,
+			SkipTLSVerify:   req.SkipTLSVerify,
+			UseJSONMode:     req.UseJSONMode,
+			ReasoningEffort: req.ReasoningEffort,
+		}, req.ClearAPIKey)
+
+		isCurrentlyActive := config.NormalizeLLMProvider(strings.TrimSpace(s.cfg.LLM.Provider)) == req.Provider
+		activated := false
+		respReady := s.aiClient != nil && s.aiClient.IsReady()
+		respSupportsTools := s.aiClient != nil && s.aiClient.SupportsTools()
+
+		if req.Activate || isCurrentlyActive {
+			s.cfg.ActivateProvider(req.Provider)
+			// Only sync ActiveModel profile if its provider matches to avoid corrupting unrelated profiles.
+			if activeProf := s.cfg.GetActiveModelProfile(); activeProf != nil && config.NormalizeLLMProvider(activeProf.Provider) == req.Provider {
+				s.cfg.SyncActiveModelProfileFromLLM()
+			}
+			newClient, ready, err := createUsableAIClient(&s.cfg.LLM)
+			if err != nil {
+				s.aiMu.Unlock()
+				WriteError(w, ParseLLMError(err, req.Provider))
+				return
+			}
+			if ready {
+				s.aiClient = newClient
+				respReady = newClient.IsReady()
+				respSupportsTools = newClient.SupportsTools()
+			} else {
+				s.aiClient = nil
+				respReady = false
+				respSupportsTools = false
+			}
+			activated = req.Activate
+		}
+
+		activeProvider := s.cfg.LLM.Provider
+		activeModel := s.cfg.LLM.Model
+		activeEndpoint := s.cfg.LLM.Endpoint
+		saveErr := s.cfg.Save()
+		s.aiMu.Unlock()
+
+		if saveErr != nil {
+			WriteError(w, NewAPIError(ErrCodeInternalError, "Failed to save settings"))
+			return
+		}
+
+		username := r.Header.Get("X-Username")
+		_ = db.RecordAudit(db.AuditEntry{
+			User:     username,
+			Action:   "update_llm_provider",
+			Resource: "settings",
+			Details:  fmt.Sprintf("Provider: %s, Model: %s, Activated: %v, ClearKey: %v", req.Provider, saved.Model, activated, req.ClearAPIKey),
+		})
+
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":         "ok",
+			"provider":       req.Provider,
+			"model":          saved.Model,
+			"endpoint":       saved.Endpoint,
+			"has_api_key":    saved.APIKey != "",
+			"masked_api_key": config.MaskAPIKey(saved.APIKey),
+			"configured":     isProviderConfigured(req.Provider, saved),
+			"activated":      activated,
+			"ready":          respReady,
+			"supports_tools": respSupportsTools,
+			"active": map[string]interface{}{
+				"provider": activeProvider,
+				"model":    activeModel,
+				"endpoint": activeEndpoint,
+				"ready":    respReady,
+			},
+		})
+
+	default:
+		WriteErrorSimple(w, http.StatusMethodNotAllowed, "Method not allowed")
+	}
+}
+
 // handleLLMSettings handles LLM settings updates
 func (s *Server) handleLLMSettings(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -117,6 +360,7 @@ func (s *Server) handleLLMSettings(w http.ResponseWriter, r *http.Request) {
 			Model           string `json:"model"`
 			Endpoint        string `json:"endpoint"`
 			APIKey          string `json:"api_key"`
+			ClearAPIKey     bool   `json:"clear_api_key"`
 			UseJSONMode     bool   `json:"use_json_mode"`    // Fallback for non-tool-calling models
 			ReasoningEffort string `json:"reasoning_effort"` // For Solar Pro2: "minimal" or "high"
 		}
@@ -136,21 +380,18 @@ func (s *Server) handleLLMSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Update LLM settings (protected by mutex)
+		// Update isolated per-provider settings and activate into cfg.LLM.
+		// Using SaveProviderConfig + ActivateProvider guarantees switching to a
+		// different provider with an empty api_key never reuses another provider's key.
 		s.aiMu.Lock()
-		s.cfg.LLM.Provider = llmSettings.Provider
-		s.cfg.LLM.Model = llmSettings.Model
-		s.cfg.LLM.Endpoint = llmSettings.Endpoint
-		if llmSettings.APIKey != "" {
-			s.cfg.LLM.APIKey = llmSettings.APIKey
-		}
-		s.cfg.LLM.UseJSONMode = llmSettings.UseJSONMode
-		// Update reasoning effort (validate value, clear if empty)
-		if llmSettings.ReasoningEffort == "high" || llmSettings.ReasoningEffort == "minimal" {
-			s.cfg.LLM.ReasoningEffort = llmSettings.ReasoningEffort
-		} else {
-			s.cfg.LLM.ReasoningEffort = ""
-		}
+		s.cfg.SaveProviderConfig(llmSettings.Provider, config.LLMProviderConfig{
+			Model:           llmSettings.Model,
+			Endpoint:        llmSettings.Endpoint,
+			APIKey:          llmSettings.APIKey,
+			UseJSONMode:     llmSettings.UseJSONMode,
+			ReasoningEffort: llmSettings.ReasoningEffort,
+		}, llmSettings.ClearAPIKey)
+		s.cfg.ActivateProvider(llmSettings.Provider)
 
 		// Persist edits into the explicitly active profile so Web and TUI stay aligned.
 		s.cfg.SyncActiveModelProfileFromLLM()
@@ -236,15 +477,12 @@ func (s *Server) handleLLMTest(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost && r.Body != nil {
 		if err := json.NewDecoder(r.Body).Decode(&testConfig); err == nil && testConfig.Provider != "" {
-			// An empty api_key means "use the stored key" (the UI no longer
-			// receives the raw key after save). Only fall back when the
-			// provider matches, so a provider switch can't test with a
-			// foreign credential.
+			// An empty api_key means "use the stored key" for this exact provider
+			// (isolated per provider, so switching providers never tests with a
+			// foreign credential).
 			if testConfig.APIKey == "" {
 				s.aiMu.RLock()
-				if s.cfg.LLM.Provider == testConfig.Provider {
-					testConfig.APIKey = s.cfg.LLM.APIKey
-				}
+				testConfig.APIKey = s.cfg.GetProviderAPIKey(testConfig.Provider)
 				s.aiMu.RUnlock()
 			}
 			// Create temporary client with form values
@@ -1144,14 +1382,12 @@ func (s *Server) handleAvailableModels(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var client *ai.Client
-	// An empty api_key means "use the stored key" (the UI no longer receives
-	// the raw key). Factory-level env fallbacks (e.g. GOOGLE_API_KEY) still
-	// apply when neither is available.
+	// An empty api_key means "use the stored key" for this exact provider.
+	// Factory-level env fallbacks (e.g. GOOGLE_API_KEY) still apply when
+	// neither is available.
 	if apiKey == "" && provider != "" {
 		s.aiMu.RLock()
-		if s.cfg.LLM.Provider == provider {
-			apiKey = s.cfg.LLM.APIKey
-		}
+		apiKey = s.cfg.GetProviderAPIKey(provider)
 		s.aiMu.RUnlock()
 	}
 	switch {

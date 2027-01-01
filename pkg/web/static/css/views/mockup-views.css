@@ -108,6 +108,7 @@
     width: 32px; height: 32px; display: grid; place-items: center; flex: none; padding: 0; cursor: pointer;
     font-size: 12px; font-family: inherit;
 }
+.mv-copy-btn svg { width: 15px; height: 15px; stroke: currentColor; display: block; }
 .mv-copy-btn:hover { color: var(--mv-text); border-color: var(--mv-border-strong); }
 
 /* ---------- pills / tags / dots ---------- */
@@ -240,25 +241,35 @@
 .mv-stat-value { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 7px; color: var(--mv-text); }
 .mv-stat-label { font-size: 12px; color: var(--mv-text-3); margin-top: 1px; }
 
-.mv-anomaly-list { border: 1px solid var(--mv-border); border-radius: 10px; background: var(--mv-panel); overflow: hidden; }
+.mv-anomaly-list {
+    border: 1px solid var(--mv-border); border-radius: 10px; background: var(--mv-panel);
+    overflow-x: hidden; overflow-y: auto; max-height: 460px;
+}
 .mv-anomaly {
-    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
-    background: none; border: 0; color: var(--mv-text); padding: 12px 16px; min-height: 52px;
-    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: none; border: 0; color: var(--mv-text); padding: 12px 14px; min-height: 54px;
+    cursor: pointer; font-family: inherit; box-sizing: border-box;
 }
 .mv-anomaly + .mv-anomaly { border-top: 1px solid var(--mv-border); }
 .mv-anomaly:hover { background: var(--mv-panel-2); }
 .mv-anomaly.selected { background: var(--mv-accent-dim); }
-.mv-sev { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; width: 74px; flex: none; }
+.mv-sev { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; width: 54px; flex: none; white-space: nowrap; }
 .mv-sev.mv-crit { color: var(--mv-red); }
 .mv-sev.mv-warn { color: var(--mv-amber); }
-.mv-anomaly-main { flex: 1; min-width: 0; }
-.mv-anomaly-title { font-size: 14px; font-weight: 600; line-height: 1.4; display: block; overflow-wrap: anywhere; }
+.mv-anomaly-main { flex: 1; min-width: 0; overflow: hidden; }
+.mv-anomaly-title {
+    font-size: 13.5px; font-weight: 600; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; text-overflow: ellipsis; word-break: break-word;
+}
 .mv-anomaly-sub {
     font-size: 12.5px; color: var(--mv-text-3); line-height: 1.45; display: block;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
 }
-.mv-anomaly-age { font-size: 12.5px; color: var(--mv-text-3); white-space: nowrap; }
+.mv-anomaly-age {
+    font-size: 12px; color: var(--mv-text-3); white-space: nowrap; flex: none;
+    max-width: 72px; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* ---------- tables (정책 / MCP) ---------- */
 .mv-table-wrap { border: 1px solid var(--mv-border); border-radius: 10px; background: var(--mv-panel); overflow-x: auto; }
@@ -338,7 +349,12 @@
 
 /* ---------- incident detail (목업 동일 구성) ---------- */
 .mv-split.mv-incident-split { margin-top: 22px; }
-.mv-split.mv-incident-subsplit { grid-template-columns: 1fr 1fr; margin-top: 16px; }
+.mv-split.mv-incident-split > div { min-width: 0; }
+.mv-split.mv-incident-subsplit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 16px; }
+.mv-split.mv-incident-subsplit > div { min-width: 0; }
+.mv-split.mv-incident-subsplit .mv-table .mv-name {
+    max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .mv-anomaly > svg { width: 15px; height: 15px; stroke: var(--mv-text-3); flex: none; }
 .mv-anomaly-title code, .mv-detail-title code {
     font-family: var(--mv-mono); font-size: 0.92em; color: var(--mv-code);

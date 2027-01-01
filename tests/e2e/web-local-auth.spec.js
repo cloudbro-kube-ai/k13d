@@ -38,16 +38,23 @@ async function login(page) {
 }
 
 async function openCustomView(page, resource, containerSelector, functionName) {
-  const nav = page.locator(`.menu-item[data-resource="${resource}"]`);
   const container = page.locator(containerSelector);
 
-  // Resource menu items live in #resource-subnav, which is hidden on
-  // non-cluster screens; open it via the mockup 리소스 nav first.
-  if (!(await nav.isVisible())) {
-    await page.locator('.nav-item[data-view="resources"]').click();
+  // Open Resources first, then pick the target view from the "더보기" dropdown
+  // (or fall back to the direct global helper).
+  await page.locator('.nav-item[data-view="resources"]').click();
+  await expect(page.locator('#res-tabs-bar')).toBeVisible();
+  if (resource === 'topology') {
+    await page.locator('.nav-item[data-view="topology"]').click();
+  } else {
+    const subnavItem = page.locator(`#resource-subnav .menu-item[data-resource="${resource}"]`);
+    if (await subnavItem.count()) {
+      await page.evaluate((res) => {
+        const el = document.querySelector(`#resource-subnav .menu-item[data-resource="${res}"]`);
+        if (el) el.click();
+      }, resource);
+    }
   }
-  await expect(nav).toBeVisible();
-  await nav.click({ force: true });
 
   try {
     await expect(container).toBeVisible({ timeout: 3000 });
@@ -77,23 +84,23 @@ async function fetchResourceCount(page, resource) {
 test('local auth browser journey covers main web workflows', async ({ page }) => {
   await login(page);
 
-  // The app boots into the Overview (홈) view where #main-panel and the
-  // resource subnav are hidden; open 리소스 in the mockup sidebar first,
-  // then a resource view so the filter bar becomes visible.
+  // The app boots into the Overview (홈) view; open 리소스 in the mockup
+  // sidebar to see the 3-tab + "더보기" bar, table, and inline context panel.
   await page.locator('.nav-item[data-view="resources"]').click();
-  await expect(page.locator('#resource-subnav')).toBeVisible();
+  await expect(page.locator('#res-tabs-bar')).toBeVisible();
   await expect(page.locator('.nav-item[data-view="resources"]')).toHaveClass(/active/);
-  await page.locator('.menu-item[data-resource="pods"]').click({ force: true });
+  await page.locator('#res-tabs-bar [data-res-tab="pods"]').click();
   await expect(page.locator('#main-panel')).toBeVisible();
+  await expect(page.locator('#resource-context-panel')).toBeVisible();
 
   await expect(page.locator('#namespace-select option')).not.toHaveCount(0);
   await page.fill('#filter-input', 'zzz-no-match');
   await expect(page.locator('#filter-input')).toHaveValue('zzz-no-match');
   await page.fill('#filter-input', '');
 
-  const deploymentsNav = page.locator('.menu-item[data-resource="deployments"]');
-  await expect(deploymentsNav).toBeVisible();
-  await deploymentsNav.click({ force: true });
+  const deploymentsTab = page.locator('#res-tabs-bar [data-res-tab="deployments"]');
+  await expect(deploymentsTab).toBeVisible();
+  await deploymentsTab.click();
   await expect(page.locator('#panel-title')).toHaveText(/Deployments/i);
   const deploymentCount = await fetchResourceCount(page, 'deployments');
   if (deploymentCount > 0) {
@@ -208,7 +215,10 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
       window.toggleExperimentalFeature('reports');
     }
   });
-  await page.locator('.menu-item[data-experimental="reports"]').click();
+  await page.evaluate(() => {
+    const el = document.querySelector('#resource-subnav .menu-item[data-experimental="reports"]');
+    if (el) el.click();
+  });
   await expect(page.locator('#reports-modal')).toBeVisible();
   await page.getByRole('button', { name: 'Preview Report' }).click();
   await expect(page.locator('#report-status')).toContainText(/Generating report preview/i);
@@ -225,6 +235,10 @@ test('local auth browser journey covers main web workflows', async ({ page }) =>
   await page.evaluate(() => window.updateLLMToolSupportWarning && window.updateLLMToolSupportWarning());
   await expect(page.locator('#llm-tool-support-warning')).toContainText(/tools\/function calling/i);
 
+  await page.evaluate(() => {
+    const drawer = document.getElementById('settings-advanced-drawer');
+    if (drawer) drawer.open = true;
+  });
   await page.locator('#settings-admin').scrollIntoViewIfNeeded();
   await expect(page.locator('#settings-admin')).toBeVisible();
 

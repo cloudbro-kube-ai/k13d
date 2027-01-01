@@ -8,61 +8,250 @@ function debounceAutoSave(key, fn, delay = 500) {
     autoSaveTimers[key] = setTimeout(fn, delay);
 }
 
-// --- LLM Settings: Explicit Save Flow ---
+// --- LLM Settings: Per-Provider Isolated Storage + Active Model Selection ---
 
-// Called when the user changes the provider. Resets model/endpoint defaults
-// and shows/hides the API key step appropriately.
-function onProviderChanged() {
-    updateEndpointPlaceholder(false); // false = don't overwrite typed values
-    const provider = document.getElementById('setting-llm-provider')?.value;
+const llmProvidersState = {
+    active: { provider: '', model: '', endpoint: '', has_api_key: false, ready: false },
+    byProvider: {},
+    fetchedModelsByProvider: {},
+    loaded: false
+};
 
-    // Clear model selection when provider changes
+const LLM_PROVIDER_ENDPOINT_DEFAULTS = {
+    'upstage': 'https://api.upstage.ai/v1',
+    'openai': 'https://api.openai.com/v1',
+    'openrouter': 'https://openrouter.ai/api/v1',
+    'litellm': 'http://localhost:4000',
+    'ollama': 'http://localhost:11434',
+    'gemini': 'https://generativelanguage.googleapis.com/v1beta',
+    'anthropic': 'https://api.anthropic.com',
+    'bedrock': '',
+    'azopenai': 'https://your-resource.openai.azure.com'
+};
+
+function providerDisplayName(id) {
+    const found = SETTINGS_PROVIDERS.find(p => p.id === id);
+    return found ? found.name : (id || '미설정');
+}
+
+function populateFormForProvider(provider) {
+    const saved = llmProvidersState.byProvider[provider] || null;
     const modelSelect = document.getElementById('setting-llm-model-select');
     const modelInput = document.getElementById('setting-llm-model');
-    if (modelSelect) {
-        modelSelect.style.display = 'none';
-        modelSelect.innerHTML = '';
-    }
-    if (modelInput) modelInput.value = '';
-
-    // Clear fetch status
-    const status = document.getElementById('fetch-models-status');
-    if (status) status.textContent = '';
-
-    // Reasoning effort UI
-    updateReasoningEffortUI();
-
-    // Update action status
+    const endpointInput = document.getElementById('setting-llm-endpoint');
+    const apiKeyInput = document.getElementById('setting-llm-apikey');
+    const apiKeyHint = document.getElementById('ai-apikey-hint');
+    const clearKeyBtn = document.getElementById('ai-clear-apikey-btn');
+    const fetchStatus = document.getElementById('fetch-models-status');
     const actionStatus = document.getElementById('ai-action-status');
+    const editorTitle = document.getElementById('llm-editor-title');
+    const editorBadge = document.getElementById('llm-editor-badge');
+
     if (actionStatus) actionStatus.textContent = '';
 
-    // Auto-fill endpoint with provider default.
-    // If the field is empty, or contains the previous provider's default,
-    // replace it with the new provider's default. Otherwise keep the
-    // user's custom value.
-    const endpointInput = document.getElementById('setting-llm-endpoint');
-    const endpointDefaults = {
-        'upstage': 'https://api.upstage.ai/v1',
-        'openai': 'https://api.openai.com/v1',
-        'openrouter': 'https://openrouter.ai/api/v1',
-        'litellm': 'http://localhost:4000',
-        'ollama': 'http://localhost:11434',
-        'gemini': 'https://generativelanguage.googleapis.com/v1beta',
-        'anthropic': 'https://api.anthropic.com',
-        'bedrock': '',
-        'azopenai': 'https://your-resource.openai.azure.com'
-    };
-    const newDefault = endpointDefaults[provider] || '';
-    const prevDefault = endpointInput?.dataset.defaultEndpoint || '';
-    const currentValue = endpointInput?.value || '';
+    // Populate saved model for this provider
+    const savedModel = (saved && saved.model) || '';
+    if (modelInput) modelInput.value = savedModel;
 
-    if (endpointInput && (!currentValue || currentValue === prevDefault)) {
-        endpointInput.value = newDefault;
-        endpointInput.dataset.defaultEndpoint = newDefault;
+    // Restore cached fetched models for this provider if available
+    const cachedModels = llmProvidersState.fetchedModelsByProvider[provider] || [];
+    if (modelSelect) {
+        if (cachedModels.length > 0) {
+            const sortedModels = [...cachedModels].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+            modelSelect.innerHTML = sortedModels.map(m => {
+                const escaped = escapeHtml(m);
+                const selected = m === savedModel ? ' selected' : '';
+                return `<option value="${escaped}"${selected}>${escaped}</option>`;
+            }).join('');
+            if (savedModel && !cachedModels.includes(savedModel)) {
+                modelSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(savedModel)}" selected>${escapeHtml(savedModel)}</option>`);
+            }
+            modelSelect.style.display = 'block';
+            if (fetchStatus) {
+                fetchStatus.textContent = t('settings_models_available').replace('{n}', cachedModels.length);
+                fetchStatus.style.color = 'var(--accent-green)';
+            }
+        } else {
+            modelSelect.style.display = 'none';
+            modelSelect.innerHTML = '';
+            if (fetchStatus) fetchStatus.textContent = '';
+        }
     }
 
-    // Store the selected provider so the model/endpoint defaults are tied to it
-    if (endpointInput) endpointInput.dataset.setProvider = provider;
+    // Populate endpoint (saved endpoint for this provider, else default)
+    const defaultEndpoint = LLM_PROVIDER_ENDPOINT_DEFAULTS[provider] || '';
+    if (endpointInput) {
+        endpointInput.value = (saved && saved.endpoint) ? saved.endpoint : defaultEndpoint;
+        endpointInput.dataset.defaultEndpoint = defaultEndpoint;
+        endpointInput.dataset.setProvider = provider;
+    }
+
+    // Populate isolated API key state for this provider only
+    if (apiKeyInput) {
+        apiKeyInput.value = '';
+        apiKeyInput.type = 'password';
+        if (saved && saved.has_api_key) {
+            apiKeyInput.dataset.savedKey = '1';
+            apiKeyInput.placeholder = saved.masked_api_key
+                ? `${saved.masked_api_key} (저장됨 · 변경 시 새로 입력)`
+                : '•••••••• (저장됨)';
+        } else {
+            delete apiKeyInput.dataset.savedKey;
+            const placeholders = {
+                openai: 'sk-...',
+                anthropic: 'sk-ant-...',
+                gemini: 'AIza...',
+                upstage: 'up_...',
+                ollama: '로컬 실행 (API 키 불필요)',
+                bedrock: 'AWS 자격 증명 사용 (선택)',
+                litellm: '프록시 키 (선택)'
+            };
+            apiKeyInput.placeholder = placeholders[provider] || 'API 키 입력';
+        }
+    }
+    if (apiKeyHint) {
+        if (saved && saved.has_api_key) {
+            apiKeyHint.style.display = 'block';
+            apiKeyHint.textContent = '이 프로바이더에 저장된 API 키가 있습니다. 비워 두면 기존 키를 유지합니다.';
+        } else if (['ollama', 'bedrock', 'litellm'].includes(provider)) {
+            apiKeyHint.style.display = 'block';
+            apiKeyHint.textContent = 'API 키 없이도 사용할 수 있는 프로바이더입니다.';
+        } else {
+            apiKeyHint.style.display = 'block';
+            apiKeyHint.textContent = t('settings_api_key_placeholder');
+        }
+    }
+    if (clearKeyBtn) {
+        clearKeyBtn.hidden = !(saved && saved.has_api_key);
+    }
+
+    // Reasoning effort UI (Upstage)
+    if (saved && saved.reasoning_effort) {
+        reasoningEffort = saved.reasoning_effort;
+    }
+    updateReasoningEffortUI();
+
+    if (editorTitle) {
+        editorTitle.textContent = `${providerDisplayName(provider)} 설정`;
+    }
+    if (editorBadge) {
+        if (saved && saved.is_active) {
+            editorBadge.textContent = '현재 사용 중';
+            editorBadge.className = 'llm-editor-badge active';
+        } else if (saved && saved.configured) {
+            editorBadge.textContent = '설정됨';
+            editorBadge.className = 'llm-editor-badge configured';
+        } else {
+            editorBadge.textContent = '미설정';
+            editorBadge.className = 'llm-editor-badge';
+        }
+    }
+
+    if (typeof updateLLMToolSupportWarning === 'function') updateLLMToolSupportWarning();
+}
+
+function renderActiveLLMBar() {
+    const summaryEl = document.getElementById('settings-active-summary');
+    const dotEl = document.getElementById('settings-active-dot');
+    const selectEl = document.getElementById('settings-active-provider-select');
+    const active = llmProvidersState.active || {};
+
+    if (summaryEl) {
+        if (active.provider && active.model) {
+            summaryEl.innerHTML = `<strong>${escapeHtml(providerDisplayName(active.provider))}</strong> · <code>${escapeHtml(active.model)}</code>`;
+        } else if (active.provider) {
+            summaryEl.textContent = `${providerDisplayName(active.provider)} (모델 미지정)`;
+        } else {
+            summaryEl.textContent = '설정된 기본 모델이 없습니다';
+        }
+    }
+    if (dotEl) {
+        dotEl.className = 'llm-active-dot ' + (active.ready ? 'ready' : (active.provider && active.model ? 'warn' : 'off'));
+    }
+    if (selectEl) {
+        const configured = SETTINGS_PROVIDERS
+            .map(meta => ({ meta, data: llmProvidersState.byProvider[meta.id] }))
+            .filter(item => item.data && (item.data.configured || item.data.is_active) && item.data.model);
+        if (configured.length === 0) {
+            selectEl.innerHTML = '<option value="">설정된 프로바이더 없음</option>';
+            selectEl.disabled = true;
+        } else {
+            selectEl.disabled = false;
+            selectEl.innerHTML = configured.map(({ meta, data }) => {
+                const suffix = data.is_active ? ' (사용 중)' : '';
+                return `<option value="${escapeHtml(meta.id)}"${data.is_active ? ' selected' : ''}>${escapeHtml(meta.name)} · ${escapeHtml(data.model)}${suffix}</option>`;
+            }).join('');
+        }
+    }
+}
+
+async function activateConfiguredProvider(providerId) {
+    if (!providerId) return;
+    const saved = llmProvidersState.byProvider[providerId];
+    if (!saved || !saved.model) {
+        showToast('선택한 프로바이더에 저장된 모델이 없습니다.', 'error');
+        return;
+    }
+    const actionStatus = document.getElementById('ai-action-status');
+    try {
+        const resp = await fetchWithAuth('/api/settings/llm/providers', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider: providerId, activate: true })
+        });
+        if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.message || `전환 실패 (${resp.status})`);
+        }
+        await loadLLMProvidersState({ selectProvider: providerId });
+        await updateAIStatus();
+        await loadLLMStatus();
+        showToast(`${providerDisplayName(providerId)} (${saved.model}) 모델로 전환했습니다.`, 'success');
+        if (actionStatus) {
+            actionStatus.textContent = `기본 모델이 ${providerDisplayName(providerId)} · ${saved.model}(으)로 전환되었습니다.`;
+            actionStatus.style.color = 'var(--accent-green)';
+        }
+    } catch (e) {
+        showToast(e.message || '모델 전환에 실패했습니다.', 'error');
+        renderActiveLLMBar();
+    }
+}
+
+async function clearSelectedProviderAPIKey() {
+    const provider = document.getElementById('setting-llm-provider')?.value;
+    if (!provider) return;
+    if (!window.confirm(`${providerDisplayName(provider)}에 저장된 API 키를 삭제할까요?`)) return;
+    const saved = llmProvidersState.byProvider[provider] || {};
+    try {
+        const resp = await fetchWithAuth('/api/settings/llm/providers', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                provider,
+                model: document.getElementById('setting-llm-model')?.value || saved.model || '',
+                endpoint: document.getElementById('setting-llm-endpoint')?.value || saved.endpoint || '',
+                clear_api_key: true,
+                activate: false
+            })
+        });
+        if (!resp.ok) throw new Error(`키 삭제 실패 (${resp.status})`);
+        delete llmProvidersState.fetchedModelsByProvider[provider];
+        await loadLLMProvidersState({ selectProvider: provider });
+        await updateAIStatus();
+        await loadLLMStatus();
+        showToast(`${providerDisplayName(provider)}의 저장된 API 키를 삭제했습니다.`, 'info');
+    } catch (e) {
+        showToast(e.message || 'API 키 삭제에 실패했습니다.', 'error');
+    }
+}
+
+// Called when the user switches the selected provider card/select.
+// Loads that provider's independently saved model/endpoint/key state instead of wiping it.
+function onProviderChanged() {
+    updateEndpointPlaceholder(false);
+    const provider = document.getElementById('setting-llm-provider')?.value;
+    if (!provider) return;
+    populateFormForProvider(provider);
     if (typeof renderSettingsProviderGrid === 'function') renderSettingsProviderGrid();
 }
 
@@ -127,17 +316,18 @@ function onEndpointChanged() {
     if (actionStatus) actionStatus.textContent = '';
 }
 
-// Save LLM settings explicitly (replaces auto-save)
-async function saveLLMSettings() {
+// Save per-provider LLM settings; activate=true also switches the active runtime model.
+async function saveLLMSettings(options = {}) {
+    const activate = options.activate !== false;
     const provider = document.getElementById('setting-llm-provider').value;
-    const model = document.getElementById('setting-llm-model').value;
-    const endpoint = document.getElementById('setting-llm-endpoint').value;
-    const apiKey = document.getElementById('setting-llm-apikey').value;
-    const btn = document.getElementById('ai-save-btn');
-    const btnText = btn.querySelector('span');
+    const model = document.getElementById('setting-llm-model').value.trim();
+    const endpoint = document.getElementById('setting-llm-endpoint').value.trim();
+    const apiKey = document.getElementById('setting-llm-apikey').value.trim();
+    const btn = document.getElementById(activate ? 'ai-save-btn' : 'ai-save-provider-only-btn');
+    const btnText = btn?.querySelector('span');
     const actionStatus = document.getElementById('ai-action-status');
 
-    if (!provider || !model) {
+    if (!provider || (activate && !model)) {
         if (actionStatus) {
             actionStatus.textContent = t('settings_provider_model_required');
             actionStatus.style.color = 'var(--accent-red)';
@@ -145,19 +335,16 @@ async function saveLLMSettings() {
         return;
     }
 
-    // Set saving state
-    if (btn) {
-        btn.disabled = true;
-        const origText = btnText.textContent;
-        btnText.textContent = t('settings_saving');
-    }
+    const origText = btnText ? btnText.textContent : '';
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.textContent = t('settings_saving');
     if (actionStatus) {
         actionStatus.textContent = t('settings_saving_llm');
         actionStatus.style.color = 'var(--text-secondary)';
     }
 
     try {
-        const resp = await fetchWithAuth('/api/settings/llm', {
+        const resp = await fetchWithAuth('/api/settings/llm/providers', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -165,18 +352,23 @@ async function saveLLMSettings() {
                 model,
                 endpoint,
                 api_key: apiKey,
-                reasoning_effort: reasoningEffort
+                reasoning_effort: reasoningEffort,
+                activate
             })
         });
         if (!resp.ok) {
             const err = await resp.json().catch(() => ({}));
             throw new Error(err.message || `Save failed (${resp.status})`);
         }
+        await loadLLMProvidersState({ selectProvider: provider });
+        const msg = activate
+            ? `${providerDisplayName(provider)} (${model}) 설정을 저장하고 기본 모델로 활성화했습니다.`
+            : `${providerDisplayName(provider)} 설정을 저장했습니다. (현재 사용 중인 모델 유지)`;
         if (actionStatus) {
-            actionStatus.textContent = t('settings_llm_saved');
+            actionStatus.textContent = msg;
             actionStatus.style.color = 'var(--accent-green)';
         }
-        showToast(t('settings_llm_saved'), 'success');
+        showToast(msg, 'success');
         await updateAIStatus();
         await loadLLMStatus();
     } catch (e) {
@@ -187,10 +379,8 @@ async function saveLLMSettings() {
         showToast(t('settings_save_failed'), 'error');
         console.error('Failed to save LLM settings:', e);
     } finally {
-        if (btn) {
-            btn.disabled = false;
-            btnText.textContent = t('settings_save_llm');
-        }
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = origText;
     }
 }
 
@@ -244,19 +434,23 @@ async function autoSaveAgentSettings() {
 async function autoSaveToolApprovalSettings() {
     debounceAutoSave('toolApproval', async () => {
         try {
+            const payload = {
+                auto_approve_read_only: document.getElementById('ta-auto-approve-ro').classList.contains('active'),
+                require_approval_for_write: document.getElementById('ta-require-write').classList.contains('active'),
+                block_dangerous: document.getElementById('ta-block-dangerous').classList.contains('active'),
+                require_approval_for_unknown: document.getElementById('ta-require-unknown').classList.contains('active'),
+                approval_timeout_seconds: parseInt(document.getElementById('ta-timeout').value),
+                blocked_patterns: document.getElementById('ta-blocked-patterns').value.split('\n').filter(p => p.trim())
+            };
             const resp = await fetchWithAuth('/api/settings/tool-approval', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    auto_approve_read_only: document.getElementById('ta-auto-approve-ro').classList.contains('active'),
-                    require_approval_for_write: document.getElementById('ta-require-write').classList.contains('active'),
-                    block_dangerous: document.getElementById('ta-block-dangerous').classList.contains('active'),
-                    require_approval_for_unknown: document.getElementById('ta-require-unknown').classList.contains('active'),
-                    approval_timeout_seconds: parseInt(document.getElementById('ta-timeout').value),
-                    blocked_patterns: document.getElementById('ta-blocked-patterns').value.split('\n').filter(p => p.trim())
-                })
+                body: JSON.stringify(payload)
             });
             if (resp.ok) {
+                if (typeof window.syncTopbarPolicyStatus === 'function') {
+                    window.syncTopbarPolicyStatus(payload);
+                }
                 showToast('Tool approval settings saved', 'success');
             }
         } catch (e) {
@@ -338,11 +532,23 @@ function renderSettingsProviderGrid() {
     const grid = document.getElementById('settings-provider-grid');
     const select = document.getElementById('setting-llm-provider');
     if (!grid || !select) return;
-    grid.innerHTML = SETTINGS_PROVIDERS.map(provider =>
-        `<button type="button" class="provider${provider.id === select.value ? ' selected' : ''}" ` +
-        `data-provider="${provider.id}" aria-pressed="${provider.id === select.value}" ` +
-        `onclick="selectSettingsProvider('${provider.id}')"><b>${provider.name}</b><span>${provider.desc}</span></button>`
-    ).join('');
+    grid.innerHTML = SETTINGS_PROVIDERS.map(provider => {
+        const saved = llmProvidersState.byProvider[provider.id];
+        const isSelected = provider.id === select.value;
+        const isActive = !!(saved && saved.is_active);
+        const isConfigured = !!(saved && saved.configured);
+        const statusBadge = isActive
+            ? '<em class="provider-badge active">사용 중</em>'
+            : (isConfigured ? '<em class="provider-badge configured">설정됨</em>' : '');
+        const subText = (saved && saved.model)
+            ? `${provider.desc} · ${saved.model}`
+            : provider.desc;
+        return `<button type="button" class="provider${isSelected ? ' selected' : ''}${isActive ? ' is-active' : ''}" ` +
+            `data-provider="${provider.id}" aria-pressed="${isSelected}" ` +
+            `onclick="selectSettingsProvider('${provider.id}')">` +
+            `<span class="provider-head"><b>${provider.name}</b>${statusBadge}</span>` +
+            `<span class="provider-sub" title="${escapeHtml(subText)}">${escapeHtml(subText)}</span></button>`;
+    }).join('');
 }
 
 function selectSettingsProvider(providerId) {
@@ -553,6 +759,10 @@ function openAIModelSettings() {
 // 탭 이름은 해당 섹션으로 스크롤하는 앵커로 유지한다.
 function switchSettingsTab(tab) {
     loadSettingsSectionData(tab);
+    if (tab && tab !== 'ai') {
+        const drawer = document.getElementById('settings-advanced-drawer');
+        if (drawer) drawer.open = true;
+    }
     const target = tab === 'ai'
         ? document.getElementById('setProviderTitle')
         : document.getElementById(`settings-${tab}-title`);
@@ -1023,8 +1233,42 @@ async function verifySavedLLMConnection(status, seq) {
     });
 }
 
+async function loadLLMProvidersState(options = {}) {
+    try {
+        const resp = await fetchWithAuth('/api/settings/llm/providers', { silentErrors: true });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        llmProvidersState.active = data.active || {};
+        llmProvidersState.byProvider = {};
+        (data.providers || []).forEach(item => {
+            if (item && item.provider) {
+                llmProvidersState.byProvider[item.provider] = item;
+            }
+        });
+        llmProvidersState.loaded = true;
+
+        const providerSelect = document.getElementById('setting-llm-provider');
+        const targetProvider = options.selectProvider
+            || (llmProvidersState.active && llmProvidersState.active.provider)
+            || (providerSelect && providerSelect.value)
+            || 'upstage';
+        if (providerSelect) {
+            providerSelect.value = targetProvider;
+        }
+        renderActiveLLMBar();
+        renderSettingsProviderGrid();
+        populateFormForProvider(targetProvider);
+        return true;
+    } catch (e) {
+        console.error('Failed to load per-provider LLM settings:', e);
+        return false;
+    }
+}
+
 // Load saved LLM settings into the form when the AI settings tab is opened
 async function loadLLMSettingsIntoForm() {
+    const ok = await loadLLMProvidersState();
+    if (ok) return;
     try {
         const resp = await fetchWithAuth('/api/settings');
         if (!resp.ok) return;
@@ -1032,53 +1276,31 @@ async function loadLLMSettingsIntoForm() {
         const llm = data.llm;
         if (!llm) return;
 
-        // Populate provider first
         const providerSelect = document.getElementById('setting-llm-provider');
         if (providerSelect && llm.provider) {
             providerSelect.value = llm.provider;
         }
-
-        // Trigger provider change UI updates (this clears model input, so set model/endpoint after)
-        if (providerSelect) {
-            onProviderChanged();
+        llmProvidersState.active = {
+            provider: llm.provider || '',
+            model: llm.model || '',
+            endpoint: llm.endpoint || '',
+            has_api_key: !!llm.has_api_key,
+            ready: false
+        };
+        if (llm.provider) {
+            llmProvidersState.byProvider[llm.provider] = {
+                provider: llm.provider,
+                model: llm.model || '',
+                endpoint: llm.endpoint || '',
+                has_api_key: !!llm.has_api_key,
+                reasoning_effort: llm.reasoning_effort || '',
+                configured: !!(llm.model && (llm.has_api_key || ['ollama', 'bedrock', 'litellm'].includes(llm.provider))),
+                is_active: true
+            };
         }
-
-        // Populate model (after onProviderChanged cleared it)
-        const modelInput = document.getElementById('setting-llm-model');
-        if (modelInput && llm.model) {
-            modelInput.value = llm.model;
-        }
-
-        // Populate endpoint — fall back to provider default (already set by
-        // onProviderChanged) when none saved
-        const endpointInput = document.getElementById('setting-llm-endpoint');
-        if (endpointInput && llm.endpoint) {
-            endpointInput.value = llm.endpoint;
-        }
-
-        // Update API key placeholder to indicate a saved key exists
-        const apiKeyInput = document.getElementById('setting-llm-apikey');
-        if (apiKeyInput) {
-            if (llm.has_api_key) {
-                apiKeyInput.dataset.savedKey = '1';
-                apiKeyInput.placeholder = '•••••••• (saved)';
-            } else {
-                delete apiKeyInput.dataset.savedKey;
-            }
-        }
-
-        // Update reasoning effort toggle if present
-        const reasoningToggle = document.getElementById('reasoning-effort-toggle');
-        if (reasoningToggle && llm.reasoning_effort) {
-            const isHigh = llm.reasoning_effort === 'high';
-            reasoningToggle.classList.toggle('active', isHigh);
-            const statusEl = document.getElementById('reasoning-effort-status');
-            if (statusEl) {
-                statusEl.innerHTML = '<span data-i18n="settings_current">Current</span>: ' +
-                    (isHigh ? 'high' : 'minimal') + ' (default)';
-            }
-        }
-
+        renderActiveLLMBar();
+        renderSettingsProviderGrid();
+        populateFormForProvider(llm.provider || 'upstage');
     } catch (e) {
         console.error('Failed to load LLM settings into form:', e);
     }
@@ -1325,7 +1547,8 @@ async function fetchAvailableModels(options = {}) {
             return;
         }
 
-        // Populate select box with fetched models (sorted alphabetically)
+        // Cache fetched models per provider and populate select box
+        llmProvidersState.fetchedModelsByProvider[provider] = models;
         const currentModel = modelInput.value;
         const sortedModels = [...models].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
         modelSelect.innerHTML = sortedModels.map(m => {
@@ -2631,21 +2854,24 @@ async function saveReasoningEffortToServer() {
         return;
     }
 
+    const isActive = !!(llmProvidersState.active && llmProvidersState.active.provider === provider);
     try {
-        const resp = await fetchWithAuth('/api/settings/llm', {
+        const resp = await fetchWithAuth('/api/settings/llm/providers', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 provider,
                 model,
                 endpoint,
-                reasoning_effort: reasoningEffort
+                reasoning_effort: reasoningEffort,
+                activate: isActive
             })
         });
 
         if (!resp.ok) {
             throw new Error(`Failed to save reasoning effort (${resp.status})`);
         }
+        await loadLLMProvidersState({ selectProvider: provider });
     } catch (e) {
         console.error('Failed to save reasoning effort:', e);
     }

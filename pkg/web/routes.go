@@ -59,6 +59,7 @@ func (s *Server) registerAIRoutes(mux *http.ServeMux) {
 	// AI / LLM configuration and status
 	mux.HandleFunc("/api/settings", auth(s.handleSettings))
 	mux.HandleFunc("/api/settings/llm", auth(s.handleLLMSettings))
+	mux.HandleFunc("/api/settings/llm/providers", auth(s.handleLLMProviders))
 	mux.HandleFunc("/api/settings/agent", auth(s.handleAgentSettings))
 	mux.HandleFunc("/api/settings/tool-approval", auth(s.handleToolApprovalSettings))
 	mux.HandleFunc("/api/llm/test", auth(s.handleLLMTest))

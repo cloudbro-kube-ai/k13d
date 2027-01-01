@@ -498,7 +498,18 @@
         if (stage && stage.classList.contains('topo-expanded')) exitFullscreen();
     });
 
+    window.exitTopologyFullscreen = exitFullscreen;
+
     /* ---------- Wrapping insights.js entry points ---------- */
+    if (typeof window.hideTopologyView === 'function') {
+        var origHide = window.hideTopologyView;
+        window.hideTopologyView = function () {
+            if (fsActive()) exitFullscreen();
+            stopFlowAnim();
+            return origHide.apply(this, arguments);
+        };
+    }
+
     if (typeof window.showTopology === 'function') {
         var origShow = window.showTopology;
         window.showTopology = function () {
@@ -536,7 +547,10 @@
                 showTopologyDetail(pick);
                 var g = graph();
                 if (g) {
-                    try { g.setElementState(pick.id, ['selected']); } catch (e) { /* ignore */ }
+                    Promise.resolve(g.__renderPromise).then(function () {
+                        if (graph() !== g) return;
+                        try { g.setElementState(pick.id, ['selected']); } catch (e) { /* ignore */ }
+                    });
                 }
             }
         };
@@ -555,15 +569,18 @@
             btn.id = 'topology-ai-analyze-btn';
             btn.textContent = 'AI에게 분석 요청';
             btn.addEventListener('click', function () {
-                var input = el('ai-input');
                 var node = (typeof topologySelectedNode !== 'undefined' && topologySelectedNode) || nodeData;
-                if (!node || !input) return;
+                if (!node) return;
+                if (typeof window.shellNavChat === 'function') {
+                    window.shellNavChat();
+                }
+                var input = el('ai-input');
+                if (!input) return;
                 input.value = node.name + ' (' + node.kind + ', ' +
                     (node.namespace ? node.namespace + ' 네임스페이스' : '클러스터 범위') +
                     ') 상태가 ' + (node.status || 'unknown') +
                     '인데, 토폴로지에서 연결된 흐름까지 포함해 원인과 대응 순서를 알려줘';
                 input.focus();
-                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
             });
             actions.insertBefore(btn, actions.firstChild);
         };
