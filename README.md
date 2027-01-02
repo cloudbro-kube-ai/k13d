@@ -28,6 +28,8 @@
 </p>
 
 <p align="center">
+  <a href="https://cloudbro-kube-ai.github.io/"><strong>Website</strong></a> ·
+  <a href="https://cloudbro-kube-ai.github.io/demo.html"><strong>Live Demo</strong></a> ·
   <a href="https://cloudbro-kube-ai.github.io/k13d/"><strong>Official Docs</strong></a> ·
   <a href="https://github.com/cloudbro-kube-ai/k13d/releases"><strong>Download</strong></a> ·
   <a href="docs-site/docs/user-guide/web.md"><strong>Web UI Guide</strong></a> ·
@@ -97,7 +99,13 @@ your kubeconfig and cluster data stay on your machine.
 
 ## Get Started in 30 Seconds
 
-**1. Download** from [Releases](https://github.com/cloudbro-kube-ai/k13d/releases) — single binary, no dependencies.
+**1. Install** with one line (macOS / Linux — auto-detects OS & arch and verifies SHA-256 checksum):
+
+```bash
+curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | sh
+```
+
+Or download directly from [k13d Website](https://cloudbro-kube-ai.github.io/) / [GitHub Releases](https://github.com/cloudbro-kube-ai/k13d/releases) — single binary, no dependencies:
 
 ```bash
 tar xzf k13d_*.tar.gz && chmod +x k13d
@@ -254,8 +262,9 @@ For configuration details, model profiles, storage paths, and example `config.ya
   the active default model with one click without credential bleed
 - **Helm & GitOps status** — release management/rollback plus ArgoCD and Flux
   application sync state
-- **Multi-cluster & themes** — switch kubeconfig contexts with Light / Dark
-  themes and a production-context warning treatment
+- **Multi-cluster, language & themes** — switch kubeconfig contexts, instant
+  **Korean / English** UI & AI language toggle (`Settings > Display`), Light /
+  Dark themes, and a production-context warning treatment
 
 ### TUI — the same console in your terminal
 

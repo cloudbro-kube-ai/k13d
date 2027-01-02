@@ -28,6 +28,8 @@
 </p>
 
 <p align="center">
+  <a href="https://cloudbro-kube-ai.github.io/"><strong>웹사이트</strong></a> ·
+  <a href="https://cloudbro-kube-ai.github.io/demo.html"><strong>라이브 데모</strong></a> ·
   <a href="https://cloudbro-kube-ai.github.io/k13d/"><strong>공식 문서</strong></a> ·
   <a href="https://github.com/cloudbro-kube-ai/k13d/releases"><strong>다운로드</strong></a> ·
   <a href="docs-site/docs/user-guide/web.md"><strong>Web UI 가이드</strong></a> ·
@@ -88,7 +90,13 @@
 
 ## 30초 만에 시작하기
 
-**1. 다운로드** — [Releases](https://github.com/cloudbro-kube-ai/k13d/releases)에서 의존성 없는 단일 바이너리를 받으세요.
+**1. 원클릭 설치** (macOS / Linux — OS·아키텍처 자동 감지 및 SHA-256 검증):
+
+```bash
+curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | sh
+```
+
+또는 [k13d 웹사이트](https://cloudbro-kube-ai.github.io/) / [GitHub Releases](https://github.com/cloudbro-kube-ai/k13d/releases)에서 의존성 없는 단일 바이너리를 직접 다운로드할 수 있습니다:
 
 ```bash
 tar xzf k13d_*.tar.gz && chmod +x k13d
@@ -225,7 +233,7 @@ k13d는 기본적으로 OS별 표준 설정 디렉터리에 `config.yaml`을 저
 - **MCP 연결** — 외부 MCP 서버/프로필 관리 및 stdio 기반 MCP 서버 모드(`--mcp`)로 외부 에이전트에 클러스터 도구 노출
 - **프로바이더별 독립 AI 설정** — AI 프로바이더마다 API 키·엔드포인트·기본 모델을 독립 저장(`config.yaml`의 `llm_providers`)하고, 키 오염 없이 원클릭으로 실제 사용 모델 전환
 - **Helm 및 GitOps 상태** — 릴리스 관리·롤백과 ArgoCD / Flux 애플리케이션 동기화 상태 확인
-- **멀티 클러스터 & 테마** — kubeconfig 컨텍스트 전환, 라이트/다크 테마, 프로덕션 컨텍스트 경고 배지 지원
+- **멀티 클러스터 · 한/영 전환 · 테마** — kubeconfig 컨텍스트 전환, **설정 > 화면**에서 즉시 전환되는 한국어/English 전체 UI 및 AI 응답 언어, 라이트/다크 테마, 프로덕션 컨텍스트 경고 배지 지원
 
 ### TUI — 터미널에서도 동일한 운영 콘솔
 
