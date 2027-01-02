@@ -155,7 +155,9 @@ function openHomeAskAI(promptText) {
     }
     const input = document.getElementById('ai-input');
     if (input && promptText) {
-        input.value = promptText;
+        input.value = typeof window.k13dTranslateText === 'function'
+            ? window.k13dTranslateText(promptText)
+            : promptText;
         input.focus();
     }
 }

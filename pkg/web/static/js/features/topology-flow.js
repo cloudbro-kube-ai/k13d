@@ -576,10 +576,13 @@
                 }
                 var input = el('ai-input');
                 if (!input) return;
-                input.value = node.name + ' (' + node.kind + ', ' +
+                var promptText = node.name + ' (' + node.kind + ', ' +
                     (node.namespace ? node.namespace + ' 네임스페이스' : '클러스터 범위') +
                     ') 상태가 ' + (node.status || 'unknown') +
                     '인데, 토폴로지에서 연결된 흐름까지 포함해 원인과 대응 순서를 알려줘';
+                input.value = typeof window.k13dTranslateText === 'function'
+                    ? window.k13dTranslateText(promptText)
+                    : promptText;
                 input.focus();
             });
             actions.insertBefore(btn, actions.firstChild);

@@ -1000,8 +1000,24 @@ function showApp() {
     updateAIStatus();
     // Load user permissions for feature gating
     loadUserPermissions();
-    // Apply saved language setting to UI
+    // Apply saved language setting to UI and sync with server config
     updateUILanguage();
+    fetchWithAuth('/api/settings', { silentErrors: true }).then(resp => {
+        if (!resp.ok) return null;
+        return resp.json();
+    }).then(data => {
+        if (!data) return;
+        if (data.timezone) {
+            appTimezone = data.timezone;
+            localStorage.setItem('k13d_timezone', appTimezone);
+        }
+        if (data.language && data.language !== currentLanguage) {
+            currentLanguage = data.language;
+            localStorage.setItem('k13d_language', currentLanguage);
+            if (typeof syncSettingsLangSeg === 'function') syncSettingsLangSeg();
+            updateUILanguage();
+        }
+    }).catch(() => {});
 }
 
 // Login tab switching

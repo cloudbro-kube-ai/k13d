@@ -802,6 +802,894 @@ const translations = {
     }
 };
 
+// Comprehensive Korean -> English UI translation layer (exact + parameterized)
+// Covers all revamped v1.2 console HTML and dynamically rendered JS views so
+// switching to English leaves zero untranslated Korean UI labels while
+// restoring original Korean losslessly when switching back.
+const HANGUL_RE = /[\uac00-\ud7a3]/;
+
+const KO_TO_EN_EXACT = {
+    // Brand & Login
+    '안전한 운영 콘솔': 'Safe Operations Console',
+    '어떤 AI를 쓰든,': 'Whichever AI you use,',
+    '클러스터를 건드리는 일은 k13d를 거쳐라.': 'every cluster change goes through k13d.',
+    'Claude Code, Codex, Cursor 같은 에이전트가 MCP로 붙고, k13d는 정책·승인·감사·검증을 담당하는 게이트웨이입니다. 데이터는 로컬을 떠나지 않습니다.': 'Connect agents like Claude Code, Codex, or Cursor over MCP. k13d is the gateway for policy, approval, audit, and verification — your data stays local.',
+    '도구 호출 단위 allow / ask / deny. 프로덕션 컨텍스트에서는 자동으로 강화됩니다.': 'Per-tool allow / ask / deny rules. Automatically hardened in production contexts.',
+    '명령·근거·영향 범위·롤백을 한 카드에서 30초 안에 판단합니다.': 'Review command, evidence, blast radius, and rollback in one card within 30 seconds.',
+    '누가, 무엇을, 왜 했고 승인자는 누구인지 세션 단위로 재생합니다.': 'Replay who ran what, why, and who approved it by session.',
+    '“실행했다”가 아니라 “고쳐졌는지 확인했다”까지가 한 단위입니다.': 'Not just "executed" — verified healthy as a single unit.',
+    '로그인': 'Sign In',
+    '로컬 인증으로 콘솔에 접속합니다. 단일 바이너리, 로컬 우선.': 'Sign in with local authentication. Single binary, local-first.',
+    'ServiceAccount 토큰': 'ServiceAccount Token',
+    'Kubernetes ServiceAccount 토큰으로 로그인합니다.': 'Sign in with a Kubernetes ServiceAccount token.',
+    'Kubernetes ServiceAccount 토큰으로 콘솔에 접속합니다.': 'Sign in to the console with a Kubernetes ServiceAccount token.',
+    '🔐 Kubernetes Token 인증 모드': '🔐 Kubernetes Token Auth Mode',
+    '👤 로컬 계정 인증 모드': '👤 Local Account Auth Mode',
+    '사용자': 'Username',
+    '비밀번호': 'Password',
+    '터미널에 출력된 비밀번호': 'Password printed in terminal',
+    '서버를 처음 실행하면 터미널에 임시 비밀번호가 출력됩니다.': 'A temporary password is printed in the terminal when the server starts.',
+    'admin 임시 비밀번호:': 'admin temporary password:',
+    '(터미널 출력 확인)': '(check terminal output)',
+    '(최초 로그인 후 변경)': '(change after first login)',
+    '클러스터 컨텍스트': 'Cluster Context',
+    '기본 컨텍스트': 'Default Context',
+    'kubeconfig의 현재 컨텍스트를 기본으로 선택합니다.': 'Defaults to your current kubeconfig context.',
+    '⚠ 프로덕션 컨텍스트 — 변경이 실제 클러스터에 영향을 줍니다.': '⚠ Production context — changes will affect a live cluster.',
+    '로그인하고 대시보드 열기': 'Sign In & Open Dashboard',
+    '또는': 'or',
+    'OIDC로 로그인': 'Sign in with OIDC',
+    'LDAP으로 로그인': 'Sign in with LDAP',
+    '로컬 인증으로 접속합니다. 정책·승인·감사·검증을 거치며, 데이터는 로컬을 떠나지 않습니다.': 'Signing in locally. Policy, approval, audit, and verification stay on your machine.',
+
+    // Sidebar & Topbar
+    '주 메뉴': 'Main Navigation',
+    '홈': 'Home',
+    '운영 게이트': 'OPERATIONS GATE',
+    '승인 대기': 'Approvals',
+    '인시던트': 'Incidents',
+    '정책': 'Policy',
+    '감사 로그': 'Audit Log',
+    '클러스터': 'CLUSTER',
+    '리소스': 'Resources',
+    '토폴로지': 'Topology',
+    'MCP 연결': 'MCP',
+    'AI 대화': 'AI Chat',
+    '시스템': 'SYSTEM',
+    '설정': 'Settings',
+    '승인자 · cluster-admin': 'Approver · cluster-admin',
+    '운영자': 'Operator',
+    '로그아웃': 'Sign Out',
+    '연결 상태': 'Connection Status',
+    '클러스터 컨텍스트 전환': 'Switch cluster context',
+    '클러스터 선택': 'Select cluster',
+    '명령 팔레트 열기 (⌘K)': 'Open Command Palette (⌘K)',
+    '리소스 이동, 액션 실행, AI에게 질문…': 'Jump to resources, run actions, ask AI…',
+    '리소스 이동, 액션 실행, AI에게 질문': 'Jump to resources, run actions, ask AI',
+    '정책 화면 열기': 'Open Policy view',
+    '정책 게이트': 'Policy Gate',
+    '활성': 'Active',
+    '완화': 'Relaxed',
+    '비활성': 'Inactive',
+    'ask 모드': 'ask mode',
+    'allow 모드': 'allow mode',
+    '· ask 모드': '· ask mode',
+    '· allow 모드': '· allow mode',
+    '리소스 메뉴': 'Resource Menu',
+
+    // Resources & Context Panel
+    '모든 네임스페이스': 'All Namespaces',
+    '새로고침': 'Refresh',
+    '↻ 새로고침': '↻ Refresh',
+    '리소스 종류': 'Resource Kind',
+    '더보기': 'More',
+    '전체 쿠버네티스 리소스': 'All Kubernetes Resources',
+    '이름·네임스페이스 검색': 'Filter by name or namespace',
+    '리소스 검색': 'Search resources',
+    '컬럼 필터 (Ctrl+F)': 'Column filter (Ctrl+F)',
+    '컬럼': 'Columns',
+    '/ 검색 · 더블클릭 YAML 상세': '/ Search · Double-click for YAML',
+    '이전': 'Prev',
+    '← 이전': '← Prev',
+    '다음': 'Next',
+    '다음 →': 'Next →',
+    '리소스 컨텍스트': 'Resource Context',
+    '컨텍스트': 'Context',
+    '목록에서 리소스를 선택하면 상태, 이벤트, 최근 로그가 여기에 표시됩니다.': 'Select a resource from the list to inspect its status, events, and recent logs.',
+    '워크로드': 'Workloads',
+    '네트워크': 'Network',
+    '설정 · 스토리지': 'Config & Storage',
+    '클러스터 · RBAC': 'Cluster & RBAC',
+    '커스텀 리소스': 'Custom Resources',
+    '커스텀 리소스 (CRD)': 'Custom Resources (CRD)',
+    '추가 시각화': 'Extra Visualizations',
+    '시각화': 'Visualization',
+    '모니터링': 'Monitoring',
+    '클러스터 리소스': 'Cluster Resources',
+    '기타': 'Other',
+    '추가 리소스가 없습니다.': 'No additional resources available.',
+    '클러스터 범위': 'Cluster-scoped',
+    '네임스페이스': 'Namespace',
+    '상태': 'Status',
+    '재시작': 'Restarts',
+    '노드': 'Node',
+    '타입': 'Type',
+    '포트': 'Ports',
+    '이미지': 'Image',
+    '셀렉터': 'Selector',
+    '경과 시간': 'Age',
+    '상태 요약': 'Status Summary',
+    'AI 진단 가이드': 'AI Diagnostic Guide',
+    '최근 이벤트': 'Recent Events',
+    '최근 로그 (15줄)': 'Recent Logs (15 lines)',
+    '이벤트를 불러오는 중…': 'Loading events…',
+    '로그를 불러오는 중…': 'Loading logs…',
+    '최근 이벤트가 없습니다.': 'No recent events.',
+    '이벤트를 불러오지 못했습니다.': 'Failed to load events.',
+    '(출력된 로그가 없습니다)': '(No log output)',
+    '(로그를 불러오지 못했습니다)': '(Failed to load logs)',
+    'AI에게 묻기': 'Ask AI',
+    '상세 · YAML': 'Details · YAML',
+    '정상 범위로 동작 중입니다. 상세 YAML이나 연결된 리소스는 아래 상세 버튼으로 확인할 수 있습니다.': 'Operating normally. Use the Details button below to view YAML or related resources.',
+
+    // Home ("Today's Cluster") & Health Score
+    '오늘의 클러스터': "Today's Cluster",
+    '클러스터 건강 점수': 'Cluster Health Score',
+    '건강 점수': 'Health Score',
+    '확인 중': 'Checking',
+    '데이터 없음': 'No Data',
+    '클러스터 건강 점수 데이터 없음': 'Cluster health score unavailable',
+    '클러스터 건강 지표를 불러오는 중입니다…': 'Loading cluster health metrics…',
+    '클러스터 상태를 확인하는 중입니다…': 'Checking cluster status…',
+    '노드 Ready': 'Nodes Ready',
+    '실행 중 파드': 'Running Pods',
+    '정상 파드': 'Healthy Pods',
+    '정상 디플로이먼트': 'Healthy Deployments',
+    '전체 보기 →': 'View all →',
+    '승인 요청을 불러오는 중…': 'Loading approval requests…',
+    '승인 대기 목록을 불러오지 못했습니다.': 'Failed to load pending approvals.',
+    '승인 대기 중인 요청이 없습니다. AI가 쓰기 작업을 제안하면 여기에 표시됩니다.': 'No pending approval requests. Proposed AI write actions will appear here.',
+    '승인 대기 요청과 이상 징후가 없습니다. 클러스터가 안정적으로 동작 중입니다.': 'No pending approvals or anomalies. Your cluster is running smoothly.',
+    '이상 징후': 'Anomalies',
+    '인시던트 열기 →': 'Open Incidents →',
+    '이상 징후를 확인하는 중…': 'Checking for anomalies…',
+    '감지된 이상 징후가 없습니다.': 'No anomalies detected.',
+    '이상 징후를 불러오지 못했습니다.': 'Failed to load anomalies.',
+    '최근 AI 행동': 'Recent AI Activity',
+    '감사 로그 →': 'Audit Log →',
+    '최근 AI 활동을 불러오는 중…': 'Loading recent AI activity…',
+    '최근 기록된 AI 활동이 없습니다.': 'No recent AI activity recorded.',
+    'AI 활동 로그를 불러올 수 없습니다.': 'Failed to load AI activity log.',
+    '홈 컨텍스트 패널': 'Home Context Panel',
+    '실시간 요약': 'Live Summary',
+    '근거 및 빠른 조사': 'Evidence & Quick Triage',
+    '승인 카드를 선택하면 명령과 판단 근거가 여기에 표시됩니다.': 'Select an approval card to view its command and rationale here.',
+    '정책 상태를 불러오는 중…': 'Loading policy status…',
+    '방금 전': 'Just now',
+    '명령을 복사했습니다.': 'Command copied.',
+    '복사했습니다.': 'Copied.',
+    'AI 도구': 'AI Tool',
+    '현재 클러스터': 'Current Cluster',
+    '쓰기/변경 작업 정책에 따라 사용자 승인이 필요합니다.': 'User approval is required by the write/mutation policy.',
+    '실행 전 매니페스트 및 롤아웃 히스토리로 복구 가능': 'Recoverable via pre-change manifest or rollout history',
+    '클러스터 권한': 'Cluster Permissions',
+    '권한 상승 또는 리소스 접근 요청': 'Privilege escalation or resource access request',
+    '승인 후 권한 회수 가능': 'Permission can be revoked after approval',
+    '위험 · ask': 'Dangerous · ask',
+    '권한 · ask': 'Access · ask',
+    '변경 · ask': 'Change · ask',
+    '(명령 없음)': '(No command)',
+    '명령 복사': 'Copy command',
+    '대상': 'Target',
+    '근거': 'Evidence',
+    '복구': 'Rollback',
+    '복구 방안': 'Rollback Plan',
+    '유형': 'Category',
+    '승인하고 실행': 'Approve & Run',
+    '거절': 'Reject',
+    '거부': 'Reject',
+    '상세 보기': 'Details',
+    '승인하고 실행을 요청했습니다.': 'Approved and queued for execution.',
+    '요청을 거절했습니다.': 'Request rejected.',
+    '승인 처리에 실패했습니다.': 'Failed to process approval.',
+    '접근 요청을 승인했습니다.': 'Access request approved.',
+    '접근 요청을 거절했습니다.': 'Access request rejected.',
+    '접근 요청 처리에 실패했습니다.': 'Failed to process access request.',
+    '모두 정상': 'All healthy',
+    '양호': 'Healthy',
+    '주의': 'Warning',
+    '위험': 'Critical',
+    '심각': 'Critical',
+    '정상': 'Healthy',
+    '완료': 'Completed',
+    '알 수 없음': 'Unknown',
+    '집계 가능한 노드·파드·디플로이먼트 데이터가 없습니다.': 'No node, pod, or deployment data available to score.',
+    '대상 없음': 'No targets',
+    '감점 원인 없음 · 클릭해 상세 내역 보기': 'No deductions · Click for full breakdown',
+    '건강 점수 산출 근거': 'Health Score Breakdown',
+    '90+ 양호 · 70–89 주의 · <70 위험': '90+ Healthy · 70–89 Warning · <70 Critical',
+    'Succeeded 파드 정상 포함': 'Succeeded pods counted as healthy',
+    'Ready 상태가 아닌 노드가 감지되었습니다.': 'Nodes not in Ready state detected.',
+    'Running/Succeeded 상태가 아닌 파드가 있습니다.': 'Pods not in Running/Succeeded state detected.',
+    '원하는 레플리카 수에 도달하지 못했습니다.': 'Desired replica count not met.',
+    '경고 이벤트가 발생했습니다.': 'Warning event detected.',
+    'AI 작업': 'AI Action',
+    '승인됨': 'Approved',
+    '거부됨': 'Rejected',
+    '성공': 'Success',
+    '실패': 'Failed',
+    'AI 어시스턴트': 'AI Assistant',
+    '읽기 전용 조회': 'Read-only queries',
+    '쓰기 · 변경 작업': 'Write / mutation actions',
+    '위험 · 파괴 명령': 'Dangerous / destructive commands',
+    '미분류 명령': 'Unknown commands',
+    '정책 규칙 관리 열기 →': 'Manage Policy Rules →',
+    '건강 점수 상세 근거': 'Health Score Details',
+    '닫기': 'Close',
+    '클러스터 건강 점수를 계산할 리소스 데이터가 아직 없습니다.': 'No resource data available yet to compute cluster health score.',
+    '만점': 'Full',
+    '현재 감점을 유발하는 비정상 리소스가 없습니다.': 'No unhealthy resources currently deducting points.',
+    '감점 리소스 없음': 'no unhealthy resources',
+    '가중 평균(노드 40 · 파드 30 · 디플로이먼트 30) · ': 'Weighted avg (Nodes 40 · Pods 30 · Deployments 30) · ',
+    ' 파드 정상 포함': ' pods counted as healthy',
+    'AI에게 감점 원인 분석 요청 →': 'Ask AI to analyze deductions →',
+    '인시던트 화면에서 확인 →': 'Inspect in Incidents →',
+    '선택된 승인 요청 근거': 'Selected Approval Evidence',
+    '승인 대기함에서 검토 →': 'Review in Approval Inbox →',
+    'AI에게 영향도 질문 →': 'Ask AI about impact →',
+    '현재 조사할 이상 징후가 없습니다. 리소스나 토폴로지에서 클러스터 상태를 둘러볼 수 있습니다.': 'No anomalies to investigate right now. Explore cluster state in Resources or Topology.',
+    '클러스터 포커스': 'Cluster Focus',
+    'AI에게 클러스터 점검 요청 →': 'Ask AI for cluster health check →',
+    '실시간 토폴로지 열기 →': 'Open Live Topology →',
+
+    // Topology & Topology Tree
+    '토폴로지 트리': 'Topology Tree',
+    '그래프 뷰로 돌아가기': 'Back to Graph View',
+    '그래프 보기': 'Graph View',
+    '토폴로지 트리를 불러오는 중…': 'Loading topology tree…',
+    '라우팅': 'Routes',
+    '선택': 'Selects',
+    '소유': 'Owns',
+    '참조': 'Mounts',
+    '스케일': 'Scales',
+    '정책 선택': 'Policy Selects',
+    '인그레스 허용': 'Ingress Allow',
+    '이그레스 허용': 'Egress Allow',
+    '이 네임스페이스에 리소스가 없습니다': 'No resources in this namespace',
+    '끊김': 'Broken',
+    '비정상 상태입니다. 이 리소스로 이어지는 흐름이 끊겼을 수 있어요. 연결 관계를 확인해 영향 범위를 파악하세요.': 'Unhealthy state. Traffic flow to this resource may be broken. Check connections to assess impact.',
+    '주의가 필요한 상태입니다. 최근 변경과 상관관계가 있는지 확인 중이에요.': 'Needs attention. Checking correlation with recent changes.',
+    '정상 범위입니다. 연결된 흐름도 안정적이에요.': 'Healthy. Connected traffic flows are stable.',
+    '상세 정보': 'Details',
+    '연결된 리소스가 없습니다.': 'No connected resources.',
+    'AI 분석': 'AI Analysis',
+    '아래 버튼으로 연결된 흐름까지 포함해 원인과 대응 순서를 물어볼 수 있습니다.': 'Use the button below to ask AI about root causes and remediation across connected flows.',
+    '전체 현황': 'Cluster Overview',
+    '비정상 리소스': 'Unhealthy Resources',
+    '비정상 리소스가 없습니다. 노드를 클릭하면 상세 정보가 표시됩니다.': 'No unhealthy resources. Click any node to inspect details.',
+    'Ingress → Service → Deployment → ReplicaSet → Pods 흐름과 참조·스케줄 관계를 한눈에 봅니다': 'Visualize Ingress → Service → Deployment → ReplicaSet → Pods flows and references at a glance',
+    '토폴로지 요약 지표': 'Topology summary metrics',
+    '리소스 노드 · 연결 엣지': 'Resource Nodes · Edges',
+    '비정상 리소스 (심각 · 주의)': 'Unhealthy (Critical · Warning)',
+    '정상 리소스 비율': 'Healthy Ratio',
+    '추가 필터': 'More Filters',
+    '네임스페이스 필터': 'Namespace filter',
+    '트래픽 흐름 재생/중지': 'Play/stop traffic flow',
+    '흐름 재생': 'Play Flow',
+    '흐름 중지': 'Stop Flow',
+    '줌 조절': 'Zoom controls',
+    '줌 아웃': 'Zoom out',
+    '현재 줌 배율': 'Current zoom level',
+    '줌 인': 'Zoom in',
+    '화면 맞춤': 'Fit to view',
+    '맞춤': 'Fit',
+    '토폴로지를 전체 화면으로 보기': 'View topology in fullscreen',
+    '전체 화면': 'Fullscreen',
+    '전체 화면 종료': 'Exit Fullscreen',
+    '전체 화면 종료 (Esc)': 'Exit fullscreen (Esc)',
+    '확장 보기 닫기': 'Close expanded view',
+    '✕ 닫기': '✕ Close',
+    '범례': 'Legend',
+    '트래픽': 'Traffic',
+    '참조 (Config·Secret·PVC)': 'References (Config·Secret·PVC)',
+    '스케줄 (Node)': 'Scheduled (Node)',
+    '끊긴 흐름': 'Broken Flow',
+    'LIVE · 흐름 재생 중': 'LIVE · Flow active',
+    '흐름 중지됨': 'Flow paused',
+    'LIVE · 흐름 재생 중 · 대시 = 요청 흐름': 'LIVE · Flow active · Dashes = request flow',
+    '흐름 중지됨 · 대시 = 요청 흐름': 'Flow paused · Dashes = request flow',
+    '실시간 흐름 표시 중': 'Live flow active',
+    '드래그: 이동 · 노드 호버: 연결 강조 · 클릭: 상세 보기': 'Drag: pan · Hover node: highlight links · Click: inspect details',
+    '엣지 대시 흐름은 트래픽 방향을 나타냅니다. 붉게 깜빡이는 노드는 비정상 상태로, 해당 엣지의 흐름이 끊긴 것으로 표시됩니다.': 'Animated dashed edges show traffic direction. Blinking red nodes are unhealthy and their edges are marked broken.',
+    '리소스 목록에서 보기': 'View in Resources',
+    '전체 보기': 'Show All',
+    '트리 뷰': 'Tree View',
+    'AI에게 분석 요청': 'Ask AI to Analyze',
+
+    // Approvals, Incidents, Policy, Audit, MCP (mockup-views.js)
+    '다시 시도': 'Retry',
+    '백엔드 연결 예정 (v1.3)': 'Backend integration planned (v1.3)',
+    '백엔드 연결 예정(v1.3)': 'Backend integration planned (v1.3)',
+    '도구 호출': 'Tool Call',
+    '접근 요청': 'Access Request',
+    'Approval Inbox · 에이전트의 변경 요청을 한곳에서 판단합니다': 'Approval Inbox · Review and decide agent change requests in one place',
+    '요청 상태 필터': 'Request status filter',
+    '대기 중': 'Pending',
+    '처리됨': 'Resolved',
+    '전체': 'All',
+    '승인하면 즉시 실행되고, 결과는 감사 로그에 남습니다.': 'Approved actions execute immediately and are recorded in the Audit Log.',
+    '승인 요청을 불러오지 못했습니다.': 'Failed to load approval requests.',
+    '승인 요청을 불러오지 못했습니다': 'Failed to load approval requests',
+    '이 세션에서 처리한 요청이 없습니다': 'No requests handled in this session',
+    '처리 내역 전체는 감사 로그에서 확인하세요.': 'View full history in the Audit Log.',
+    '대기 중인 요청이 없습니다': 'No pending requests',
+    '에이전트가 변경을 요청하면 여기에 쌓입니다.': 'Proposed agent changes will queue here.',
+    '선택된 요청이 없습니다': 'No request selected',
+    '왼쪽 목록에서 요청을 고르세요.': 'Select a request from the list on the left.',
+    '요청 ID': 'Request ID',
+    '종류': 'Kind',
+    '요청자': 'Requester',
+    '요청 시각': 'Requested At',
+    '처리 결과': 'Decision',
+    '처리 시각': 'Decided At',
+    '사유': 'Reason',
+    '실행 명령': 'Command',
+    '복사': 'Copy',
+    '승인 완료': 'Approved',
+    '거부 완료': 'Rejected',
+    '승인': 'Approve',
+    'dry-run diff·근거·영향 범위 표시는 백엔드 연결 예정(v1.3)입니다.': 'Server-side dry-run diffs, evidence, and blast radius are planned for v1.3.',
+    '승인했습니다.': 'Approved.',
+    '거부했습니다.': 'Rejected.',
+    '요청이 이미 만료됐거나 권한이 없을 수 있습니다.': 'The request may have expired or you may lack permissions.',
+
+    'Incident Mode · 알림에서 시작해 관련 리소스·로그·이벤트·최근 변경을 한 화면에 모읍니다': 'Incident Mode · Triage alerts with related resources, logs, events, and recent changes in one view',
+    '인시던트를 불러오지 못했습니다': 'Failed to load incidents',
+    '열린 인시던트가 없습니다': 'No open incidents',
+    'Warning 이벤트가 없습니다. 클러스터가 조용합니다.': 'No Warning events. The cluster is quiet.',
+    '열린 인시던트': 'Open Incidents',
+    '인시던트 메모리': 'Incident Memory',
+    '과거 장애와 해결책이 로컬 SQLite에 쌓여 다음 조사에서 재사용됩니다. 이 기능은 ': 'Past incidents and resolutions are stored in local SQLite for future triage. This feature is ',
+    '이라 비슷한 사례 검색은 아직 표시되지 않습니다.': ', so similar-case lookup is not shown yet.',
+    '선택된 인시던트가 없습니다': 'No incident selected',
+    '왼쪽 목록에서 인시던트를 고르세요.': 'Select an incident from the list on the left.',
+    '조사 중 · AI 가설': 'Investigating · AI Hypothesis',
+    'AI 가설': 'AI Hypothesis',
+    'AI 가설 생성은 ': 'AI hypothesis generation is ',
+    '입니다. 지금은 실제 이벤트 근거만 표시합니다 — ': '. Showing live event evidence for now — ',
+    '(메시지 없음)': '(No message)',
+    '제안 액션': 'Proposed Action',
+    '대상 상태 확인 (읽기 전용)': 'Inspect Target Status (Read-only)',
+    ' — 변경 제안과 승인 요청 연계는 백엔드 연결 예정(v1.3)입니다.': ' — Automated remediation proposals and approval links are planned for v1.3.',
+    '읽기 전용 조회라 정책 판정 ALLOW': 'Read-only inspection · Policy verdict ALLOW',
+    'AI에게 더 묻기': 'Ask AI More',
+    '승인 요청으로 보내기': 'Send to Approvals',
+    '관련 리소스': 'Related Resources',
+    '최근 GitOps 변경': 'Recent GitOps Changes',
+    'GitOps 변경 이력 연결은 ': 'GitOps change history integration is ',
+    '입니다.': '.',
+    '로그': 'Logs',
+    'Kubernetes Pod 로그': 'Kubernetes Pod Logs',
+    'Loki 연동 예정': 'Loki integration planned',
+    '파드 로그를 불러오는 중…': 'Loading pod logs…',
+    'Pod 외 리소스 로그 수집(Loki)은 백엔드 연결 예정(v1.3)입니다.': 'Non-Pod log aggregation (Loki) is planned for v1.3.',
+    '이벤트': 'Events',
+    '(파드 로그를 불러오지 못했습니다)': '(Failed to load pod logs)',
+
+    'Policy Gate · 도구 호출 단위 allow / ask / deny 규칙을 실시간으로 관리합니다': 'Policy Gate · Manage per-tool allow / ask / deny rules in real time',
+    '실제 정책 연동 중': 'Live Policy Connected',
+    '정책 설정을 불러오는 중…': 'Loading policy settings…',
+    '정책 설정을 불러오지 못했습니다.': 'Failed to load policy settings.',
+    '정책 설정을 불러오지 못했습니다': 'Failed to load policy settings',
+    '정책 게이트 설정을 저장했습니다.': 'Policy gate settings saved.',
+    '정책 저장에 실패했습니다.': 'Failed to save policy settings.',
+    '읽기 전용 조회 (get / describe / logs)': 'Read-only queries (get / describe / logs)',
+    '자동 승인 시 조회 도구가 즉시 실행됩니다': 'Read tools run immediately when auto-approved',
+    '쓰기 · 변경 작업 (apply / scale / rollout)': 'Write / mutation actions (apply / scale / rollout)',
+    '클러스터 상태를 변경하는 도구 호출': 'Tool calls that modify cluster state',
+    '위험 · 파괴 명령 (delete ns / drain / force)': 'Dangerous / destructive commands (delete ns / drain / force)',
+    '되돌리기 어려운 파괴적 명령 차단': 'Block irreversible destructive operations',
+    '미분류 · 사용자 정의 명령': 'Unknown / custom commands',
+    '사전 분류되지 않은 명령 기본 판정': 'Default verdict for unrecognized commands',
+    '차단 정규식 패턴': 'Blocked Regex Pattern',
+    '사용자 지정 차단 규칙': 'Custom block rule',
+    '적용 중인 정책 규칙': 'Active Policy Rules',
+    '실제 k13d 도구 승인 게이트(/api/settings/tool-approval)와 실시간 동기화됩니다': 'Synced in real time with k13d tool approval gate (/api/settings/tool-approval)',
+    '정책 규칙': 'Policy Rules',
+    '동작': 'Action',
+    '범위': 'Scope',
+    '분류 · 패턴': 'Category / Pattern',
+    '판정': 'Verdict',
+    '설명': 'Description',
+    '게이트 규칙 제어': 'Gate Rule Controls',
+    '스위치 변경 시 즉시 백엔드에 반영됩니다': 'Toggle changes apply immediately to the backend',
+    '읽기 전용 명령 자동 승인': 'Auto-approve read-only commands',
+    'kubectl get, describe, logs 등 읽기 도구를 승인 없이 허용(ALLOW)합니다.': 'Allow read tools such as kubectl get, describe, and logs without approval (ALLOW).',
+    '쓰기 작업 승인 필수': 'Require approval for write actions',
+    'apply, scale, rollout 등 변경 작업은 승인 대기(ASK)로 전환합니다.': 'Route mutating operations like apply, scale, and rollout to approval queue (ASK).',
+    '위험 명령 전면 차단': 'Block dangerous commands',
+    '위험/파괴적 명령을 승인 대기 대신 즉시 차단(DENY)합니다.': 'Immediately deny dangerous/destructive commands instead of asking (DENY).',
+    '미분류 명령 승인 필수': 'Require approval for unknown commands',
+    '알 수 없는 패턴의 명령은 기본적으로 승인 대기(ASK)합니다.': 'Require approval (ASK) by default for unrecognized command patterns.',
+    '승인 타임아웃 (초)': 'Approval Timeout (seconds)',
+    '차단 패턴 (줄당 정규식 1개)': 'Blocked Patterns (one regex per line)',
+    '타임아웃 · 차단 패턴 저장': 'Save Timeout & Blocked Patterns',
+    '정책 시뮬레이션': 'Policy Simulation',
+    '과거 감사 로그 리플레이 시뮬레이션 (v1.3 예정)': 'Historical audit replay simulation (planned for v1.3)',
+    '시뮬레이션할 정책 변경 (연결 예정)': 'Policy change to simulate (coming soon)',
+    '프로덕션 scale도 ask → deny로 강화': 'Harden production scale from ask → deny',
+    '스테이징 변경 ask → allow로 완화': 'Relax staging changes from ask → allow',
+    '시크릿 조회 deny 범위 확대 (ConfigMap 포함)': 'Expand secret read deny scope (include ConfigMap)',
+    '과거 요청에 적용해보기': 'Test Against Past Requests',
+    '과거 요청 일괄 시뮬레이션은 v1.3에서 제공됩니다.': 'Batch simulation against past requests is planned for v1.3.',
+    '현재 정책 미리보기': 'Active Policy Preview',
+    '정책 YAML을 복사했습니다.': 'Policy YAML copied.',
+    '정책 YAML 복사': 'Copy policy YAML',
+    '상단바의 정책 배지와 홈 컨텍스트 패널이 이 설정과 실시간으로 동기화됩니다.': 'The topbar policy badge and Home context panel sync live with these rules.',
+
+    'Audit & Replay · 누가 무엇을 왜 했고, 승인자와 검증 결과는 어땠는지': 'Audit & Replay · Who ran what, why, who approved it, and what happened',
+    '세션 내보내기 (복사)': 'Export Session (Copy)',
+    '감사 로그 필터': 'Audit log filter',
+    'LLM 도구 호출만': 'LLM tool calls only',
+    '오류만': 'Errors only',
+    '소스 필터': 'Source filter',
+    '모든 소스': 'All Sources',
+    '사용자·액션·리소스 검색': 'Search user, action, or resource',
+    '감사 로그 검색': 'Search audit logs',
+    '감사 로그를 불러오는 중…': 'Loading audit logs…',
+    '감사 로그를 불러오지 못했습니다.': 'Failed to load audit logs.',
+    '감사 로그를 불러오지 못했습니다': 'Failed to load audit logs',
+    'LLM 도구': 'LLM Tool',
+    '승인 됨': 'Approved',
+    '승인 없음': 'Unapproved',
+    '감사 로그를 볼 권한이 없습니다': 'No permission to view audit logs',
+    '관리자 권한이 있는 계정으로 로그인하면 표시됩니다.': 'Sign in with an administrator account to view audit logs.',
+    '조건에 맞는 기록이 없습니다': 'No matching audit records',
+    '필터를 바꿔 보세요.': 'Try adjusting the filters.',
+    '날짜 없음': 'No Date',
+    '내보낼 감사 로그가 없습니다.': 'No audit logs to export.',
+
+    'MCP 서버와 도구를 k13d 에이전트에 연결하고 정책 게이트로 제어합니다': 'Connect MCP servers and tools to k13d and govern them with Policy Gate',
+    'MCP 서버와 도구 목록을 불러오는 중…': 'Loading MCP servers and tools…',
+    '연결됨': 'Connected',
+    '미연결': 'Disconnected',
+    '활성화': 'Enable',
+    '비활성화': 'Disable',
+    '삭제': 'Delete',
+    '등록된 MCP 서버가 없습니다': 'No MCP servers registered',
+    '아래 원클릭 프로파일을 설치하거나 새 MCP 서버를 추가하세요.': 'Install a one-click profile below or add a custom MCP server.',
+    '새 MCP 서버 추가': 'Add New MCP Server',
+    '서버 이름': 'Server Name',
+    '예: kubernetes-mcp': 'e.g. kubernetes-mcp',
+    '예: npx': 'e.g. npx',
+    '인자 (쉼표 구분)': 'Args (comma-separated)',
+    '예: -y, @anthropic/mcp-server': 'e.g. -y, @anthropic/mcp-server',
+    '설명 (선택)': 'Description (optional)',
+    '클러스터 관리 도구': 'Cluster management tool',
+    '서버 등록': 'Register Server',
+    '취소': 'Cancel',
+    '추천 MCP 프로파일': 'Recommended MCP Profiles',
+    '원클릭으로 사전 구성된 DevOps MCP 번들을 설치합니다': 'Install pre-configured DevOps MCP bundles in one click',
+    '설치됨': 'Installed',
+    '이미 설치됨': 'Installed',
+    '프로파일 설치': 'Install Profile',
+    '연결된 MCP 서버에서 검색된 도구가 아직 없습니다.': 'No tools discovered from connected MCP servers yet.',
+    'v1.3 예정': 'Planned v1.3',
+    '등록된 MCP 서버': 'Registered MCP Servers',
+    '+ 서버 추가': '+ Add Server',
+    '발견된 MCP 도구': 'Discovered MCP Tools',
+    'MCP 도구 목록': 'MCP Tools List',
+    '도구': 'Tool',
+    '서버': 'Server',
+    '기본 판정': 'Default Verdict',
+    '외부 에이전트 원클릭 연결 (Preview)': 'External Agent One-Click Connect (Preview)',
+    'Claude Code · Cursor · Codex를 k13d 게이트웨이에 연결': 'Connect Claude Code, Cursor, or Codex to the k13d gateway',
+    '~/.claude.json에 k13d MCP 구성을 추가합니다 (인바운드 서버 모드 v1.3 예정).': 'Adds k13d MCP config to ~/.claude.json (inbound server mode planned for v1.3).',
+    '~/.cursor/mcp.json에 등록합니다 (인바운드 서버 모드 v1.3 예정).': 'Registers in ~/.cursor/mcp.json (inbound server mode planned for v1.3).',
+    '~/.codex/config.toml에 등록합니다 (인바운드 서버 모드 v1.3 예정).': 'Registers in ~/.codex/config.toml (inbound server mode planned for v1.3).',
+    'MCP 연결 요약': 'MCP Connection Summary',
+    '연결 요약': 'Connection Summary',
+    '실시간 상태': 'Live Status',
+    'MCP 쓰기 도구 호출 시 승인 대기함(ASK)을 거칩니다.': 'MCP write tool calls go through the Approval Inbox (ASK).',
+    '감사 로그 기록': 'Audit Logging',
+    '모든 MCP 도구 호출이 로컬 감사 로그에 기록됩니다.': 'Every MCP tool call is recorded in the local Audit Log.',
+    '정책 게이트에서 조정 →': 'Configure in Policy Gate →',
+    'MCP 서버 상태를 변경했습니다.': 'Updated MCP server state.',
+    'MCP 서버 상태 변경에 실패했습니다.': 'Failed to update MCP server state.',
+    'MCP 서버를 삭제했습니다.': 'Deleted MCP server.',
+    'MCP 서버 삭제에 실패했습니다.': 'Failed to delete MCP server.',
+    'MCP 프로파일을 설치했습니다.': 'Installed MCP profile.',
+    'MCP 프로파일 설치에 실패했습니다.': 'Failed to install MCP profile.',
+    '서버 이름과 실행 명령을 입력하세요.': 'Enter both server name and command.',
+    'MCP 서버를 추가했습니다.': 'Added MCP server.',
+    'MCP 서버 추가에 실패했습니다.': 'Failed to add MCP server.',
+
+    // Settings
+    'AI 프로바이더, 테마, 안전장치, 실험 기능': 'AI providers, language, theme, safeguards, and experimental features',
+    'AI 프로바이더': 'AI Providers',
+    '프로바이더별 설정을 따로 저장하고 실제로 사용할 모델을 선택합니다 · 키는 로컬에만 저장': 'Save each provider independently and choose the active model · Keys stay local',
+    '현재 사용 중인 모델': 'Active Default Model',
+    '불러오는 중…': 'Loading…',
+    '사용할 프로바이더 빠른 전환': 'Quick-switch active provider',
+    '설정된 프로바이더 없음': 'No configured provider',
+    '프로바이더별 설정 편집': 'Edit Provider Settings',
+    '카드를 눌러 각 프로바이더의 API 키·모델을 개별 저장하세요': 'Select a card to configure and save its API key & model independently',
+    'AI 프로바이더 선택': 'Select AI Provider',
+    '프로바이더 설정': 'Provider Settings',
+    '모델': 'Model',
+    'API 키': 'API Key',
+    'API 키 표시 전환': 'Toggle API key visibility',
+    '저장된 키 삭제': 'Delete Saved Key',
+    '연결 상태': 'Connection Status',
+    '연결 상태를 확인하려면 설정을 저장하세요': 'Save settings to verify connection status',
+    '설정만 저장': 'Save Only',
+    '저장하고 사용하기': 'Save & Activate',
+    '미설정': 'Not Set',
+    '현재 사용 중': 'Active',
+    '사용 중': 'Active',
+    '설정됨': 'Configured',
+    '•••••••• (저장됨)': '•••••••• (saved)',
+    '로컬 실행 (API 키 불필요)': 'Local execution (no API key needed)',
+    'AWS 자격 증명 사용 (선택)': 'Uses AWS credentials (optional)',
+    '프록시 키 (선택)': 'Proxy key (optional)',
+    'API 키 입력': 'Enter API key',
+    '이 프로바이더에 저장된 API 키가 있습니다. 비워 두면 기존 키를 유지합니다.': 'This provider has a saved API key. Leave blank to keep it.',
+    'API 키 없이도 사용할 수 있는 프로바이더입니다.': 'This provider can be used without an API key.',
+    '설정된 기본 모델이 없습니다': 'No default model configured',
+    '선택한 프로바이더에 저장된 모델이 없습니다.': 'No saved model for the selected provider.',
+    '모델 전환에 실패했습니다.': 'Failed to switch model.',
+    'API 키 삭제에 실패했습니다.': 'Failed to delete API key.',
+    'Solar 계열': 'Solar family',
+    'GPT 계열': 'GPT family',
+    'Claude 계열': 'Claude family',
+    '로컬 실행 · 데이터 외부 전송 없음': 'Local · No external data transfer',
+    '여러 모델 라우팅': 'Multi-model routing',
+    '게이트웨이': 'Gateway',
+    '화면': 'Display',
+    '언어와 라이트/다크 테마를 설정합니다': 'Choose display language and Light/Dark theme',
+    '테마는 라이트/다크 두 가지만 유지합니다': 'Light and Dark themes',
+    '언어': 'Language',
+    '화면 표시 언어와 AI 응답 언어를 전환합니다.': 'Switch UI display language and AI response language.',
+    '언어 선택': 'Select language',
+    '테마': 'Theme',
+    '지금 바로 전체 화면에 적용됩니다.': 'Applies immediately across the entire console.',
+    '테마 선택': 'Select theme',
+    '라이트': 'Light',
+    '다크': 'Dark',
+    '프로덕션 경고 표시': 'Production Warning Banner',
+    '프로덕션 컨텍스트에서 상단 PROD 배지와 승인 강화를 표시합니다.': 'Show the topbar PROD badge and stricter prompts in production contexts.',
+    '인증': 'Authentication',
+    '로컬 인증': 'Local Authentication',
+    '토큰 인증': 'Token Authentication',
+    'OIDC 인증': 'OIDC Authentication',
+    'LDAP 인증': 'LDAP Authentication',
+    '현재 세션을 확인하는 중입니다.': 'Checking current session…',
+    '로그인된 세션이 없습니다.': 'No active session.',
+    '팀 단위 승인과 역할 분리를 위한 연동. 아직 Preview입니다.': 'Team-level approvals and RBAC integration. Currently in Preview.',
+    '현재 세션이 이 방식으로 인증됐습니다. 상세 설정은 아래 관리자 섹션에서 확인하세요.': 'Current session is authenticated with this method. See Admin section below for details.',
+    '실험 기능': 'Experimental Features',
+    '기본 화면에서 내린 기능들 — 필요할 때만 켭니다': 'Optional modules hidden by default — enable only when needed',
+    '메트릭 히스토리': 'Metrics History',
+    '내비게이션에 Metrics 대시보드를 표시합니다.': 'Show the Metrics dashboard in navigation.',
+    '리포트': 'Reports',
+    '비용 추정을 포함한 Reports를 내비게이션에 표시합니다.': 'Show Reports (including cost estimates) in navigation.',
+    'Applications, RBAC Viewer, Net Policy Map, Event Timeline, Cluster Visualizer를 표시합니다.': 'Show Applications, RBAC Viewer, Net Policy Map, Event Timeline, and Cluster Visualizer.',
+    '고급 · 시스템 설정': 'Advanced & System Settings',
+    '일반 · AI 안전장치 · MCP · 보안 · 메트릭 · 알림 · 관리자 · 정보': 'General · AI Safeguards · MCP · Security · Metrics · Notifications · Admin · About',
+    '일반': 'General',
+    '언어, 로그 레벨, 시간대, 자동 새로고침': 'Language, log level, timezone, and auto-refresh',
+    '영어 (English)': 'English',
+    '한국어 (Korean)': 'Korean (한국어)',
+    'AI 안전장치 · 에이전트': 'AI Safeguards & Agent',
+    '추론 강도, 안전 가드레일, 도구 승인 정책, 에이전트 동작': 'Reasoning effort, safety guardrails, tool approval policy, and agent behavior',
+    'MCP 프로파일과 서버 연결': 'MCP profiles and server connections',
+    '보안': 'Security',
+    '이미지 스캔과 취약점 기준': 'Image scanning and vulnerability thresholds',
+    '메트릭': 'Metrics',
+    'Prometheus 수집과 보관': 'Prometheus collection and retention',
+    '알림': 'Notifications',
+    '알림 채널과 이벤트': 'Notification channels and events',
+    '관리자': 'Admin',
+    '사용자, 인증, 역할': 'Users, authentication, and roles',
+    '정보': 'About',
+    '버전과 빌드 정보': 'Version and build details',
+    '설정을 저장했습니다.': 'Settings saved.',
+
+    // AI Chat & Command Palette
+    '현재 비정상 상태인 파드와 원인을 알려줘': 'Show unhealthy pods and explain their root causes',
+    '최근 Warning 이벤트를 중요도 순으로 요약해줘': 'Summarize recent Warning events by severity',
+    '클러스터 노드 리소스 여유 상태를 점검해줘': 'Check cluster node resource headroom',
+    '지금 승인 대기 중인 작업이 있는지 확인해줘': 'Check if there are any pending approval actions',
+    '네임스페이스별 파드 분포를 요약해줘': 'Summarize pod distribution by namespace',
+    '클러스터에 대해 질문하세요 — 예: 현재 비정상 파드의 원인을 분석해줘': 'Ask about your cluster — e.g. analyze unhealthy pods',
+    'k13d 어시스턴트': 'k13d Assistant',
+    '오류': 'Error',
+    '실행됨': 'Executed',
+    '내장 어시스턴트 · 답변은 채팅이 아니라 근거 카드로, 변경은 승인 버튼으로': 'Built-in assistant · Evidence-backed answers, approval-gated actions',
+    '모델 설정 열기': 'Open model settings',
+    '새 채팅': 'New Chat',
+    'AI에게 질문': 'Ask AI',
+    '보내기': 'Send',
+    '질문을 입력해 주세요.': 'Please enter a question.',
+    '화면 이동': 'Navigation',
+    '빠른 실행': 'Quick Actions',
+    '테마 전환 (라이트 / 다크)': 'Toggle Theme (Light / Dark)',
+    '클러스터 데이터 새로고침': 'Refresh Cluster Data',
+    'AI 대화 열기': 'Open AI Chat',
+    '설정 열기': 'Open Settings',
+    '명령 팔레트': 'Command Palette',
+    '화면 이동, 리소스 검색, 작업 실행…': 'Jump to views, search resources, run actions…',
+    '이동': 'Navigate',
+    '실행': 'Run',
+    '일치하는 항목이 없습니다': 'No matching results',
+    '최근 사용': 'Recent'
+};
+
+const KO_TO_EN_PATTERNS = [
+    [/^(\d+)분 전$/, '$1m ago'],
+    [/^(\d+)시간 전$/, '$1h ago'],
+    [/^(\d+)일 전$/, '$1d ago'],
+    [/^승인 대기 (\d+)건$/, '$1 pending approvals'],
+    [/^이상 징후 (\d+)건$/, '$1 anomalies'],
+    [/^비정상 노드 (\d+)개$/, '$1 Unhealthy Nodes'],
+    [/^비정상 파드 (\d+)개$/, '$1 Unhealthy Pods'],
+    [/^비정상 디플로이먼트 (\d+)개$/, '$1 Unhealthy Deployments'],
+    [/^비정상 (\d+)개$/, '$1 unhealthy'],
+    [/^미실행 (\d+)개$/, '$1 not running'],
+    [/^레플리카 미달 (\d+)개$/, '$1 degraded'],
+    [/^재시작 (\d+)회$/, '$1 restarts'],
+    [/^(\d+)회 발생$/, '$1 occurrences'],
+    [/^(\d+)회$/, '$1x'],
+    [/^· (\d+)회$/, '· $1x'],
+    [/^외 (\d+)건 더 있음$/, '+$1 more'],
+    [/^도구 (\d+)개$/, '$1 tools'],
+    [/^키 (\d+)개$/, '$1 keys'],
+    [/^완료 (\S+)$/, 'Completed $1'],
+    [/^(\d+)건$/, '$1 items'],
+    [/^(\d+)개$/, '$1'],
+    [/^(\d+)개 · (\d+)개$/, '$1 · $2'],
+    [/^(\d+)개 \(심각 (\d+) · 주의 (\d+)\)$/, '$1 (Critical $2 · Warning $3)'],
+    [/^리소스 (\d+)개 · 비정상 (\d+)개$/, '$1 resources · $2 unhealthy'],
+    [/^(.+) · 리소스 (\d+)개$/, (_, lhs, n) => `${translateKoreanTextToEnglish(lhs)} · ${n} resources`],
+    [/^클러스터 건강 점수 (\d+)점, (양호|주의|위험)\. 클릭하여 산출 근거 상세 보기$/, (_, s, st) => `Cluster Health Score ${s} (${KO_TO_EN_EXACT[st] || st}). Click for details`],
+    [/^(\d+)점 · (양호|주의|위험)$/, (_, s, st) => `${s} pts · ${KO_TO_EN_EXACT[st] || st}`],
+    [/^(\d+)점$/, '$1 pts'],
+    [/^\/(\d+(?:\.\d+)?)점$/, '/$1 pts'],
+    [/^-(\d+(?:\.\d+)?)점$/, '-$1 pts'],
+    [/^\(가중치 (\d+)\)$/, '(weight $1)'],
+    [/^(.+) · 가중치 (\d+)%$/, (_, sub, w) => `${translateKoreanTextToEnglish(sub)} · Weight ${w}%`],
+    [/^감점 원인 리소스 (\d+)건 · 클릭해 상세 보기$/, '$1 deducting resources · Click for details'],
+    [/^감점 원인 리소스 \((\d+)\)$/, 'Deducting Resources ($1)'],
+    [/^Succeeded (\d+) \(정상\)$/, 'Succeeded $1 (Healthy)'],
+    [/^기타 (\d+)$/, 'Other $1'],
+    [/^승인 타임아웃 (\d+)초 · 변경 시 즉시 적용$/, 'Approval timeout $1s · Applied immediately'],
+    [/^(.+) 실행 승인 요청$/, '$1 execution approval request'],
+    [/^(.+) 권한 승인 요청$/, '$1 access approval request'],
+    [/^도구 호출 \((.+)\)$/, 'Tool Call ($1)'],
+    [/^(.+) 네임스페이스$/, '$1 namespace'],
+    [/^(.+) 설정$/, '$1 Settings'],
+    [/^(.+) \(모델 미지정\)$/, '$1 (no model selected)'],
+    [/^(.+) \(저장됨 · 변경 시 새로 입력\)$/, '$1 (saved · type to replace)'],
+    [/^(.+) \(사용 중\)$/, '$1 (Active)'],
+    [/^(.+) \((.+)\) 모델로 전환했습니다\.$/, 'Switched active model to $1 ($2).'],
+    [/^기본 모델이 (.+) · (.+)\(으\)로 전환되었습니다\.$/, 'Active model switched to $1 · $2.'],
+    [/^(.+)에 저장된 API 키를 삭제할까요\?$/, 'Delete the saved API key for $1?'],
+    [/^(.+)의 저장된 API 키를 삭제했습니다\.$/, 'Deleted the saved API key for $1.'],
+    [/^(.+) \((.+)\) 설정을 저장하고 기본 모델로 활성화했습니다\.$/, 'Saved $1 ($2) and set as active model.'],
+    [/^(.+) 설정을 저장했습니다\. \(현재 사용 중인 모델 유지\)$/, 'Saved $1 settings. (Active model unchanged)'],
+    [/^전환 실패 \((\d+)\)$/, 'Switch failed ($1)'],
+    [/^키 삭제 실패 \((\d+)\)$/, 'Failed to delete key ($1)'],
+    [/^(.+) SSO는 Preview입니다\. 현재는 로컬 인증으로 로그인하세요\.$/, '$1 SSO is in Preview. Please sign in with Local Auth.'],
+    [/^현재 리소스 \((.+)\)$/, 'Current Resource ($1)'],
+    [/^MCP 서버 "(.+)"를 삭제할까요\?$/, 'Delete MCP server "$1"?'],
+    [/^감사 로그 (\d+)건을 복사했습니다\.$/, 'Copied $1 audit log entries.'],
+    [/^연결 관계 \((\d+)\)$/, 'Connections ($1)'],
+    [/^이벤트 — (.+)$/, 'Event — $1'],
+    [/^처리하지 못했습니다 \((.+)\)\.$/, 'Action failed ($1).'],
+    [/^토폴로지를 불러오지 못했습니다: (.+)$/, 'Failed to load topology: $1'],
+    [/^admin 계정 · 터미널 출력 임시 비밀번호 방식\. 현재 세션: (.+)$/, (_, rest) => `admin account · temporary terminal password. Current session: ${translateKoreanTextToEnglish(rest)}`],
+    [/^현재 세션: (.+)$/, (_, rest) => `Current session: ${translateKoreanTextToEnglish(rest)}`],
+    [/^정상 \((.+)\)$/, 'Healthy ($1)'],
+    [/^준비 중 \((.+)\)$/, 'Ready ($1)'],
+    [/^(.+) 리소스가 비정상\((.+)\) 상태입니다\..*$/, '$1 is unhealthy ($2). Check events and logs below or ask AI to investigate.'],
+    [/^(.+) 리소스가 주의\((.+)\) 상태입니다\..*$/, '$1 needs attention ($2). Check scheduling or rollout progress.'],
+    [/^현재 실행 중이지만 재시작 이력\((\d+)회\)이 있습니다\..*$/, 'Running with $1 prior restarts. Inspect recent logs for earlier termination causes.'],
+    [/^왜 (.+)에서 (.+) 이벤트가 발생했어\?$/, 'Why did $2 happen on $1?'],
+    [/^현재 클러스터 건강 점수가 (\d+)점\((양호|주의|위험)\)입니다\. 감점 항목과 원인 리소스\((.+)\)를 분석하고 우선 조치할 사항을 알려줘\.$/, (_, s, st, iss) => `Cluster health score is ${s} (${KO_TO_EN_EXACT[st] || st}). Analyze deductions and offending resources (${translateKoreanTextToEnglish(iss)}) and suggest prioritized fixes.`],
+    [/^(.+) 네임스페이스의 (.+) "(.+)" 상태를 분석하고 이상 징후나 개선할 점이 있는지 알려줘\.$/, 'Analyze $2 "$3" in namespace $1 and report any anomalies or improvements.'],
+    [/^(.+) "(.+)" 상태를 분석하고 이상 징후나 개선할 점이 있는지 알려줘\.$/, 'Analyze $1 "$2" and report any anomalies or improvements.'],
+    [/^다음 명령의 영향 범위와 안전성을 분석해줘: (.+)$/, 'Analyze the blast radius and safety of this command: $1'],
+    [/^현재 클러스터의 이상 징후와 주의해야 할 리소스를 요약해줘$/, 'Summarize current cluster anomalies and resources that need attention'],
+    [/^(.+) 인시던트의 원인과 대응 순서를 알려줘$/, 'Explain the root cause and remediation steps for incident $1'],
+    [/^(.+) 상태가 (.+)인데, 토폴로지에서 연결된 흐름까지 포함해 원인과 대응 순서를 알려줘$/, (_, lhs, st) => `Explain the root cause and remediation steps for ${translateKoreanTextToEnglish(lhs)} (status: ${st}), including connected topology flows.`],
+    [/^에서 (.+) 이벤트가 (\d+)회 발생했고, 마지막 메시지는 “(.+)”입니다\.$/, ' experienced $1 ($2x). Latest message: "$3".'],
+    [/^이 확인되었습니다\. 카드를 선택해 근거와 정책 판정을 확인하세요\.$/, ' detected. Select a card to inspect evidence and policy verdicts.'],
+    [/^등록된 서버 $/, 'Registered servers: '],
+    [/^ 중 $/, ' · connected: '],
+    [/^ 연결됨 · 사용 가능한 도구 $/, ' · available tools: '],
+    [/^정책 게이트 $/, 'Policy Gate '],
+    [/^ · (ask 모드|allow 모드)$/, (_, m) => ` · ${KO_TO_EN_EXACT[m] || m}`],
+    [/^(Solar 계열|GPT 계열|Claude 계열|로컬 실행 · 데이터 외부 전송 없음|여러 모델 라우팅|게이트웨이) · (.+)$/, (_, d, m) => `${KO_TO_EN_EXACT[d] || d} · ${m}`]
+];
+
+function translateKoreanTextToEnglish(input) {
+    if (typeof input !== 'string' || !input || !HANGUL_RE.test(input)) return input;
+    const match = input.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    const lead = match ? match[1] : '';
+    const core = match ? match[2] : input;
+    const trail = match ? match[3] : '';
+
+    if (Object.prototype.hasOwnProperty.call(KO_TO_EN_EXACT, core)) {
+        return lead + KO_TO_EN_EXACT[core] + trail;
+    }
+    for (let i = 0; i < KO_TO_EN_PATTERNS.length; i++) {
+        const [re, rep] = KO_TO_EN_PATTERNS[i];
+        if (re.test(core)) {
+            return lead + core.replace(re, rep) + trail;
+        }
+    }
+    // Partial inline replacements for compound text nodes (e.g. "승인자 · cluster-admin" inside parenthesized session info)
+    let out = core;
+    const inlineTokens = [
+        ['승인자 · cluster-admin', 'Approver · cluster-admin'],
+        ['클러스터 범위', 'Cluster-scoped'],
+        ['네임스페이스', 'namespace'],
+        ['정책 게이트', 'Policy Gate'],
+        ['ask 모드', 'ask mode'],
+        ['allow 모드', 'allow mode'],
+        ['승인 대기', 'Pending approvals'],
+        ['이상 징후', 'Anomalies'],
+        ['승인됨', 'Approved'],
+        ['거부됨', 'Rejected'],
+        ['운영자', 'Operator'],
+        ['활성', 'Active'],
+        ['완화', 'Relaxed'],
+        ['비활성', 'Inactive']
+    ];
+    for (let i = 0; i < inlineTokens.length; i++) {
+        if (out.indexOf(inlineTokens[i][0]) !== -1) {
+            out = out.split(inlineTokens[i][0]).join(inlineTokens[i][1]);
+        }
+    }
+    return lead + out + trail;
+}
+
+window.k13dTranslateText = function (text) {
+    return currentLanguage === 'en' ? translateKoreanTextToEnglish(text) : text;
+};
+
+// Lossless reversible DOM translator for Korean <-> English switching
+const _i18nOrigText = new WeakMap();
+const _i18nSkipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+const _i18nRawOutputSelector = '#log-content, #yaml-content, #detail-yaml-content, .ai-message-content, .chat-msg-text';
+let _i18nApplyingDom = false;
+let _i18nObserver = null;
+let _i18nToastWrapped = false;
+
+function _i18nShouldSkipElement(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+    if (_i18nSkipTags.has(el.tagName)) return true;
+    if (el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-skip')) return true;
+    if (el.closest && el.closest(_i18nRawOutputSelector)) return true;
+    return false;
+}
+
+function _i18nProcessAttributes(el, toEnglish) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
+    if (_i18nSkipTags.has(el.tagName)) return;
+    const attrs = ['placeholder', 'title', 'aria-label'];
+    for (let i = 0; i < attrs.length; i++) {
+        const attr = attrs[i];
+        if (el.hasAttribute('data-i18n-' + attr)) continue;
+        const origKey = 'data-i18n-orig-' + attr;
+        if (toEnglish) {
+            const cur = el.getAttribute(attr);
+            if (cur && HANGUL_RE.test(cur)) {
+                if (!el.hasAttribute(origKey)) el.setAttribute(origKey, cur);
+                const next = translateKoreanTextToEnglish(cur);
+                if (next !== cur) el.setAttribute(attr, next);
+            }
+        } else if (el.hasAttribute(origKey)) {
+            const orig = el.getAttribute(origKey);
+            if (el.getAttribute(attr) !== orig) el.setAttribute(attr, orig);
+        }
+    }
+}
+
+function _i18nProcessTextNode(node, toEnglish) {
+    const parent = node.parentElement;
+    if (!parent || _i18nShouldSkipElement(parent)) return;
+    if (parent.hasAttribute('data-lang-choice')) return; // Keep "한국어" / "English" toggle labels literal
+
+    if (toEnglish) {
+        const cur = node.nodeValue;
+        if (cur && HANGUL_RE.test(cur)) {
+            if (!_i18nOrigText.has(node)) _i18nOrigText.set(node, cur);
+            const next = translateKoreanTextToEnglish(cur);
+            if (next !== cur) node.nodeValue = next;
+        }
+    } else if (_i18nOrigText.has(node)) {
+        const orig = _i18nOrigText.get(node);
+        if (node.nodeValue !== orig) node.nodeValue = orig;
+    }
+}
+
+function applyKoreanToEnglishDOM(root, toEnglish) {
+    if (!root) return;
+    const prev = _i18nApplyingDom;
+    _i18nApplyingDom = true;
+    try {
+        if (root.nodeType === Node.TEXT_NODE) {
+            _i18nProcessTextNode(root, toEnglish);
+            return;
+        }
+        if (root.nodeType === Node.ELEMENT_NODE) {
+            _i18nProcessAttributes(root, toEnglish);
+        }
+        const walker = document.createTreeWalker(
+            root,
+            NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+            null
+        );
+        let cur;
+        while ((cur = walker.nextNode())) {
+            if (cur.nodeType === Node.ELEMENT_NODE) {
+                _i18nProcessAttributes(cur, toEnglish);
+            } else if (cur.nodeType === Node.TEXT_NODE) {
+                _i18nProcessTextNode(cur, toEnglish);
+            }
+        }
+    } finally {
+        _i18nApplyingDom = prev;
+    }
+}
+
+function ensureI18nObserver() {
+    if (!document.body) return;
+    if (currentLanguage !== 'en') {
+        if (_i18nObserver) {
+            _i18nObserver.disconnect();
+            _i18nObserver = null;
+        }
+        return;
+    }
+    if (_i18nObserver) return;
+    _i18nObserver = new MutationObserver((mutations) => {
+        if (_i18nApplyingDom || currentLanguage !== 'en') return;
+        for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'characterData' && m.target) {
+                applyKoreanToEnglishDOM(m.target, true);
+            } else if (m.type === 'attributes' && m.target) {
+                _i18nProcessAttributes(m.target, true);
+            } else if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
+                for (let j = 0; j < m.addedNodes.length; j++) {
+                    applyKoreanToEnglishDOM(m.addedNodes[j], true);
+                }
+            }
+        }
+    });
+    _i18nObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['placeholder', 'title', 'aria-label']
+    });
+}
+
+function ensureToastI18nWrapper() {
+    if (_i18nToastWrapped) return;
+    if (typeof window.showToast === 'function') {
+        const origShowToast = window.showToast;
+        window.showToast = function (message, type, duration) {
+            const translated = currentLanguage === 'en' ? translateKoreanTextToEnglish(message) : message;
+            return origShowToast.call(this, translated, type, duration);
+        };
+        _i18nToastWrapped = true;
+    }
+}
+
 // i18n helper function
 function t(key) {
     const lang = translations[currentLanguage] || translations['en'];
@@ -812,6 +1700,14 @@ function t(key) {
 function updateUILanguage() {
     // Update document lang attribute for accessibility
     document.documentElement.lang = currentLanguage;
+
+    // Wrap toast notifications once loaded
+    ensureToastI18nWrapper();
+
+    // Sync language segmented toggle in Settings if present
+    if (typeof syncSettingsLangSeg === 'function') {
+        syncSettingsLangSeg();
+    }
 
     // Update AI placeholder
     const aiInput = document.getElementById('ai-input');
@@ -846,6 +1742,20 @@ function updateUILanguage() {
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
         const key = el.getAttribute('data-i18n-placeholder');
         el.placeholder = t(key);
+    });
+
+    // Translate or restore all v1.2 console Korean text across the DOM
+    if (document.body) {
+        applyKoreanToEnglishDOM(document.body, currentLanguage === 'en');
+    }
+    ensureI18nObserver();
+}
+
+// Apply saved language immediately on DOM load (covers Login page before auth)
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof syncSettingsLangSeg === 'function') syncSettingsLangSeg();
+        if (typeof updateUILanguage === 'function') updateUILanguage();
     });
 }
 

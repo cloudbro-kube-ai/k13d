@@ -206,7 +206,9 @@
             chip.addEventListener('click', function () {
                 var input = document.getElementById('ai-input');
                 if (!input || typeof window.sendMessage !== 'function') return;
-                input.value = text;
+                input.value = typeof window.k13dTranslateText === 'function'
+                    ? window.k13dTranslateText(text)
+                    : text;
                 window.sendMessage();
             });
             suggest.appendChild(chip);

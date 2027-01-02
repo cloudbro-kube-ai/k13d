@@ -1189,9 +1189,16 @@
         </section>
 
         <section aria-labelledby="setUiTitle">
-          <div class="section-head"><h2 id="setUiTitle">화면</h2><span class="section-desc">테마는 라이트/다크 두 가지만 유지합니다</span></div>
+          <div class="section-head"><h2 id="setUiTitle">화면</h2><span class="section-desc">언어와 라이트/다크 테마를 설정합니다</span></div>
           <div class="card settings-card">
             <div class="setting-row" style="padding-top:0">
+              <div class="grow"><b>언어</b><p>화면 표시 언어와 AI 응답 언어를 전환합니다.</p></div>
+              <div class="seg" id="settings-lang-seg" role="group" aria-label="언어 선택">
+                <button type="button" data-lang-choice="ko" onclick="applyLanguage('ko')">한국어</button>
+                <button type="button" data-lang-choice="en" onclick="applyLanguage('en')">English</button>
+              </div>
+            </div>
+            <div class="setting-row">
               <div class="grow"><b>테마</b><p>지금 바로 전체 화면에 적용됩니다.</p></div>
               <div class="seg" id="settings-theme-seg" role="group" aria-label="테마 선택">
                 <button type="button" data-theme-choice="light" onclick="applyTheme('light')">라이트</button>
