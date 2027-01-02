@@ -136,14 +136,18 @@ function topoStatusClass(status) {
     return 'ok'; // running, succeeded, active, ...
 }
 
+function topoI18n(text) {
+    return typeof window.k13dTranslateText === 'function' ? window.k13dTranslateText(text) : text;
+}
+
 function topoStatusText(node) {
     const s = String((node && node.status) || '').toLowerCase();
-    if (s === 'running') return '정상';
+    if (s === 'running') return topoI18n('정상');
     if (s === 'pending') return 'Pending';
     if (s === 'failed') return node.kind === 'Pod' ? 'CrashLoopBackOff / Failed' : 'Failed';
-    if (s === 'succeeded') return '완료';
-    if (s === 'active') return '활성';
-    return node.status || '알 수 없음';
+    if (s === 'succeeded') return topoI18n('완료');
+    if (s === 'active') return topoI18n('활성');
+    return topoI18n(node.status || '알 수 없음');
 }
 
 // Mockup kind marks (TOPO nodes' mark) + kind-badge colors.
@@ -172,7 +176,7 @@ function topoEdgeTypeLabel(type) {
         scales: '스케일', 'netpol-select': '정책 선택',
         'netpol-ingress': '인그레스 허용', 'netpol-egress': '이그레스 허용',
     };
-    return labels[type] || type || '';
+    return topoI18n(labels[type] || type || '');
 }
 
 // Mockup node sub-line, derived from the API info map.
@@ -187,12 +191,12 @@ function topoNodeSub(node) {
         case 'DaemonSet': return info.ready ? `Ready ${info.ready}` : node.kind;
         case 'Pod': {
             const restarts = parseInt(info.restarts || '0', 10);
-            if (restarts > 0) return `재시작 ${restarts}회`;
+            if (restarts > 0) return topoI18n(`재시작 ${restarts}회`);
             return info.node || info.status || 'Pod';
         }
-        case 'Job': return info.completions ? `완료 ${info.completions}` : 'Job';
+        case 'Job': return info.completions ? topoI18n(`완료 ${info.completions}`) : 'Job';
         case 'CronJob': return info.schedule || 'CronJob';
-        case 'ConfigMap': return info.keys != null ? `키 ${info.keys}개` : 'ConfigMap';
+        case 'ConfigMap': return info.keys != null ? topoI18n(`키 ${info.keys}개`) : 'ConfigMap';
         case 'Secret': return info.type || 'Secret';
         case 'PVC': return [info.phase, info.storage].filter(Boolean).join(' · ') || 'PVC';
         case 'HPA': return info.currentReplicas != null
@@ -478,7 +482,7 @@ function renderTopologyGraph(nodes, edges) {
     const combos = namespaces.map(ns => ({
         id: 'topo-ns:' + (ns || '__cluster__'),
         data: {
-            label: topoTruncate(ns || '클러스터 범위', 24) + ' · 리소스 ' + counts.get(ns).length + '개',
+            label: topoI18n(topoTruncate(ns || '클러스터 범위', 24) + ' · 리소스 ' + counts.get(ns).length + '개'),
         },
     }));
 
@@ -622,7 +626,7 @@ function renderTopologyGraph(nodes, edges) {
                 endArrow: true,
                 endArrowSize: 7,
                 endArrowFill: edgeStroke,
-                labelText: (d) => d.data.category === 'traffic' && d.data.statusClass === 'bad' ? '끊김' : '',
+                labelText: (d) => d.data.category === 'traffic' && d.data.statusClass === 'bad' ? topoI18n('끊김') : '',
                 labelFill: tokens.red,
                 labelFontSize: 11.5,
                 labelFontWeight: 600,

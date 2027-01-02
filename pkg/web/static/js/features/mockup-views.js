@@ -1349,8 +1349,11 @@
             }
             var input = document.getElementById('ai-input');
             if (input && selected) {
-                input.value = selected.reason + ' — ' + (selected.name || '') +
+                var incidentPrompt = selected.reason + ' — ' + (selected.name || '') +
                     ' 인시던트의 원인과 대응 순서를 알려줘';
+                input.value = typeof window.k13dTranslateText === 'function'
+                    ? window.k13dTranslateText(incidentPrompt)
+                    : incidentPrompt;
                 input.focus();
             }
         } else if (action === 'policy-refresh') {

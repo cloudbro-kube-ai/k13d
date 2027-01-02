@@ -241,7 +241,9 @@
         }
         var input = document.getElementById('ai-input');
         if (input) {
-            input.value = prompt;
+            input.value = typeof window.k13dTranslateText === 'function'
+                ? window.k13dTranslateText(prompt)
+                : prompt;
             input.focus();
         }
     }

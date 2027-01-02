@@ -502,8 +502,9 @@ async function autoSaveGeneralSettings() {
                 localStorage.setItem('k13d_timezone', appTimezone);
                 currentLanguage = document.getElementById('setting-language').value;
                 localStorage.setItem('k13d_language', currentLanguage);
+                syncSettingsLangSeg();
                 updateUILanguage();
-                showToast('Settings saved', 'success');
+                showToast(currentLanguage === 'en' ? 'Settings saved' : '설정을 저장했습니다.', 'success');
             }
         } catch (e) {
             console.error('Auto-save general settings failed:', e);
@@ -576,6 +577,54 @@ function prodWarnEnabled() {
         return localStorage.getItem('k13d_prod_warn') !== 'false';
     } catch (e) {
         return true;
+    }
+}
+
+function syncSettingsLangSeg() {
+    const seg = document.getElementById('settings-lang-seg');
+    const lang = (typeof currentLanguage === 'string' && currentLanguage === 'en') ? 'en' : 'ko';
+    if (seg) {
+        seg.querySelectorAll('button[data-lang-choice]').forEach(btn => {
+            const active = btn.getAttribute('data-lang-choice') === lang;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+    }
+    const sel = document.getElementById('setting-language');
+    if (sel && sel.value !== lang) {
+        sel.value = lang;
+    }
+}
+
+async function applyLanguage(nextLang, options = {}) {
+    const lang = nextLang === 'en' ? 'en' : 'ko';
+    currentLanguage = lang;
+    try {
+        localStorage.setItem('k13d_language', lang);
+    } catch (e) { /* storage unavailable */ }
+
+    syncSettingsLangSeg();
+    if (typeof updateUILanguage === 'function') {
+        updateUILanguage();
+    }
+
+    if (!options.skipSave) {
+        try {
+            const resp = await fetchWithAuth('/api/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    language: lang,
+                    log_level: document.getElementById('setting-log-level')?.value || undefined,
+                    timezone: document.getElementById('setting-timezone')?.value || appTimezone || 'auto'
+                })
+            });
+            if (resp.ok && !options.silent) {
+                showToast(lang === 'en' ? 'Language switched to English' : '언어를 한국어로 변경했습니다.', 'success');
+            }
+        } catch (e) {
+            console.error('Failed to save language setting:', e);
+        }
     }
 }
 
@@ -724,10 +773,14 @@ function showSettings(tab) {
     }
 
     renderSettingsProviderGrid();
+    syncSettingsLangSeg();
     syncSettingsThemeSeg();
     syncProdWarnSetting();
     renderSettingsAuthSummary();
-    loadSettings().then(renderSettingsProviderGrid);
+    loadSettings().then(() => {
+        renderSettingsProviderGrid();
+        syncSettingsLangSeg();
+    });
     loadVersionInfo();
     // 탭이 사라졌으므로 모든 섹션 데이터를 한 번에 불러온다.
     ['general', 'ai', 'mcp', 'security', 'metrics', 'notifications', 'admin']
@@ -2455,9 +2508,10 @@ async function loadSettings() {
     try {
         const resp = await fetchWithAuth('/api/settings');
         const data = await resp.json();
-        currentLanguage = data.language || 'en';
+        currentLanguage = data.language || 'ko';
         localStorage.setItem('k13d_language', currentLanguage);
         document.getElementById('setting-language').value = currentLanguage;
+        syncSettingsLangSeg();
         document.getElementById('setting-log-level').value = data.log_level || 'info';
         // Load timezone setting
         if (data.timezone) {
