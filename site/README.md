@@ -5,7 +5,8 @@ k13d 소개·다운로드용 정적 사이트입니다. 프레임워크와 빌�
 - `index.html` — 페이지 구조 (문구는 `data-i18n` 키로 표시)
 - `styles.css` — 다크 테마 스타일 (#149 디자인 토큰 계열)
 - `app.js` — 한/영 전환(i18n 딕셔너리, `localStorage`의 `k13d_site_lang`), 승인 데모, GitHub Releases API로 실제 다운로드 자산 연결
-- `vercel.json` — 클린 URL, 캐시·보안 헤더
+- `install.sh` — macOS / Linux용 원클릭 설치 스크립트 (GitHub Releases 최신 버전 자동 감지 + SHA256 검증)
+- `vercel.json` — Vercel 배포 시 클린 URL, 캐시·보안 헤더
 
 다운로드 버튼과 자산 표는 방문자 브라우저에서
 `https://api.github.com/repos/cloudbro-kube-ai/k13d/releases/latest`를 호출해
@@ -13,14 +14,37 @@ k13d 소개·다운로드용 정적 사이트입니다. 프레임워크와 빌�
 릴리스를 새로 내면 사이트 수정 없이 자동으로 반영됩니다.
 API 호출이 실패하면 릴리스 페이지 링크로 폴백합니다.
 
-## Vercel 연결 방법
+## GitHub Pages 운영 (방법 A · 무료)
+
+조직 루트 Pages 저장소 **`cloudbro-kube-ai/cloudbro-kube-ai.github.io`**에 이 폴더(`site/`)를 배포해 무료로 운영합니다.
+
+- **브랜딩 페이지**: `https://cloudbro-kube-ai.github.io/`
+- **설치 명령**: `curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | sh`
+- **공식 문서 (기존 유지)**: `https://cloudbro-kube-ai.github.io/k13d/`
+
+### `install.sh` 옵션 환경변수
+
+```bash
+# 최신 버전 설치
+curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | sh
+
+# 특정 버전 지정 설치
+curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | K13D_VERSION=v1.1.0 sh
+
+# 사용자 지정 경로에 설치
+curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | K13D_INSTALL_DIR="$HOME/.local/bin" sh
+
+# Trivy 포함 번들 설치
+curl -fsSL https://cloudbro-kube-ai.github.io/install.sh | K13D_WITH_TRIVY=1 sh
+```
+
+## Vercel 연결 방법 (선택)
+
+커스텀 도메인 또는 프리뷰 배포가 필요할 때 Vercel을 함께 사용할 수도 있습니다.
 
 1. Vercel 대시보드에서 **Add New → Project**로 이 저장소(`cloudbro-kube-ai/k13d`)를 import합니다.
 2. **Root Directory**를 `site`로 지정합니다. Framework Preset은 **Other**, Build Command와 Output Directory는 비워 둡니다(정적 파일 그대로 배포).
-3. **Production Branch**는 v1.2 개발 기간 동안 `dev-v1.2`로 둡니다. v1.2가 `main`에 최종 머지·출시되면 Production Branch를 `main`으로 바꿉니다.
-   - Settings → Git → Production Branch에서 변경합니다.
-4. 이후 `site/` 아래 파일이 바뀐 커밋이 Production Branch에 머지되면 자동 배포되고, PR마다 프리뷰 URL이 생성됩니다.
-5. 도메인(예: `k13d.dev`)을 연결하려면 Settings → Domains에서 추가하고 안내되는 DNS 레코드를 등록합니다. `install.sh`를 이 도메인으로 서빙하려면 별도 파일/리다이렉트 구성이 필요합니다(현재 히어로의 curl 명령은 자리 표시입니다).
+3. 도메인을 연결하려면 Settings → Domains에서 추가하고 안내되는 DNS 레코드를 등록합니다.
 
 ## 로컬 미리보기
 
