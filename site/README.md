@@ -3,6 +3,7 @@
 k13d 소개·다운로드용 정적 사이트입니다. 프레임워크와 빌드 단계 없이 순수 HTML/CSS/JS로 구성돼 있습니다.
 
 - `index.html` — 페이지 구조 (문구는 `data-i18n` 키로 표시)
+- `demo.html` — 가상 클러스터 기반 인터랙티브 라이브 데모 (승인 게이트·인시던트·토폴로지·정책·감사 로그·AI 대화·한/영 전환 체험)
 - `styles.css` — 다크 테마 스타일 (#149 디자인 토큰 계열)
 - `app.js` — 한/영 전환(i18n 딕셔너리, `localStorage`의 `k13d_site_lang`), 승인 데모, GitHub Releases API로 실제 다운로드 자산 연결
 - `install.sh` — macOS / Linux용 원클릭 설치 스크립트 (GitHub Releases 최신 버전 자동 감지 + SHA256 검증)
